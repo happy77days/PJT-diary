@@ -580,12 +580,15 @@ svg.coffee { left: 24px; top: 6px; width: 50px; height: 70px; }
 
 /* ===== 메인 화면: 연간 달력 ===== */
 body[data-view="main"] { background: #94965f; }
-body[data-view="main"] .topnav { background: transparent; border-bottom-color: transparent; }
+/* 메인에서는 프로젝트·공부일기·이벤트 단추를 연도 글자 바로 위 가운데에 둔다 */
+body[data-view="main"] .topnav { justify-content: center; background: transparent; border-bottom-color: transparent; }
+body[data-view="main"] .topnav .nav-home,
+body[data-view="main"] .topnav .nav-space { display: none; }
 body[data-view="main"] .topnav a { border-color: #fff; box-shadow: 0 2px 0 rgba(60, 62, 30, .25); }
 body[data-view="main"] .topnav a:hover { background: #fdf6dc; }
 
 .view-main { padding: 0 24px 44px; }
-.year-head { display: flex; align-items: center; justify-content: center; gap: 26px; margin-top: -22px; }
+.year-head { display: flex; align-items: center; justify-content: center; gap: 26px; margin-top: -8px; }
 #yearBig { font-size: 104px; font-weight: 400; line-height: 1.15; letter-spacing: 12px; text-indent: 12px; color: #fdfbf3; }
 .year-head button {
   width: 44px;
