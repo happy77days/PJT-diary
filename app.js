@@ -472,7 +472,7 @@
         if (evs) {
           cls.push('has-ev');
           const label = evs.length === 1 ? evs[0].title : `이벤트 ${evs.length}`;
-          inner += `<button type="button" class="event-chip" data-events="${key}" title="${esc(evs.map(ev => ev.title).join(', '))}"><span>${esc(label)}</span></button>`;
+          inner += `<button type="button" class="event-chip" data-events="${key}" title="${esc(evs.map(ev => ev.title).join(', '))}"><span data-text="${esc(label)}">${esc(label)}</span></button>`;
         }
         if (store.study[key]) {
           cls.push('has-study');
@@ -486,7 +486,76 @@
     }
     $('#yearGrid').innerHTML = html;
     flashKey = null;
+    fitEventChips();
   }
+
+  /* ---------- 이벤트 제목을 칸 폭에 맞춰 읽기 좋게 줄 나누기 ----------
+     띄어쓰기 자리에서 먼저 나누고, 한 낱말이 칸보다 길 때만 그 낱말을 비슷한 길이로 나눈다.
+     (예: 좁은 칸의 '엄마약속' → '엄마 / 약속', '엄마약 / 속'이 되지 않게) */
+  const measureCtx = document.createElement('canvas').getContext('2d');
+
+  function splitWord(word, avail, width) {
+    const chars = [...word];
+    for (let n = Math.max(2, Math.ceil(width(word) / avail)); n < chars.length; n++) {
+      const base = Math.floor(chars.length / n);
+      const extra = chars.length % n;
+      const parts = [];
+      for (let i = 0, at = 0; i < n; i++) {
+        const len = base + (i < extra ? 1 : 0);
+        parts.push(chars.slice(at, at + len).join(''));
+        at += len;
+      }
+      if (parts.every(p => width(p) <= avail)) return parts;
+    }
+    return chars; // 한 글자씩
+  }
+
+  function wrapLines(text, avail, width) {
+    const lines = [];
+    let cur = '';
+    for (const word of text.split(/\s+/).filter(Boolean)) {
+      const joined = cur ? `${cur} ${word}` : word;
+      if (width(joined) <= avail) { cur = joined; continue; }
+      if (cur) lines.push(cur);
+      if (width(word) <= avail) { cur = word; continue; }
+      const parts = splitWord(word, avail, width);
+      cur = parts.pop();
+      lines.push(...parts);
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  }
+
+  function fitEventChips() {
+    if (!measureCtx) return; // 잴 수 없으면 style.css의 기본 줄바꿈을 그대로 쓴다
+    $$('.event-chip span').forEach(el => {
+      const avail = el.getBoundingClientRect().width - 0.5;
+      if (avail <= 0) return; // 달력이 화면에 보이지 않는 동안
+      el.style.fontSize = '';
+      const cs = getComputedStyle(el);
+      measureCtx.font = cs.font || `${cs.fontSize} ${cs.fontFamily}`;
+      // 가장 긴 낱말이 칸보다 아주 조금 넘칠 때는 낱말을 쪼개지 않고 글자를 살짝(6%까지) 줄여 한 줄에 넣는다
+      const longest = Math.max(0, ...el.dataset.text.split(/\s+/).map(w => measureCtx.measureText(w).width));
+      const scale = longest > avail && longest * 0.94 <= avail ? avail / longest : 1;
+      if (scale < 1) el.style.fontSize = `${(parseFloat(cs.fontSize) * scale).toFixed(2)}px`;
+      const width = s => measureCtx.measureText(s).width * scale;
+      el.innerHTML = wrapLines(el.dataset.text, avail, width).map(esc).join('<br>');
+    });
+  }
+
+  // 칸 폭이나 글꼴이 바뀌면 다시 나눈다. 인쇄할 때는 종이 폭이 달라 기본 줄바꿈에 맡긴다
+  let fitQueued = false;
+  window.addEventListener('resize', () => {
+    if (fitQueued) return;
+    fitQueued = true;
+    requestAnimationFrame(() => { fitQueued = false; fitEventChips(); });
+  });
+  if (document.fonts) {
+    document.fonts.ready.then(fitEventChips);
+    document.fonts.addEventListener('loadingdone', fitEventChips);
+  }
+  window.addEventListener('beforeprint', () => $$('.event-chip span').forEach(el => { el.textContent = el.dataset.text; }));
+  window.addEventListener('afterprint', fitEventChips);
 
   // 좁은 화면에서는 달이 세로로 길게 쌓이므로, 그 날짜가 있는 달이 바로 보이게 내려 준다
   const narrowCalendar = window.matchMedia('(max-width: 1179px)');
