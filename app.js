@@ -422,14 +422,24 @@
     return list;
   }
 
-  // 연도 숫자: 한 글자씩 다른 색으로, 테두리를 둥근 점선으로 덧그려 몽글몽글한 모양을 낸다
-  const YEAR_COLORS = ['#ee6a16', '#fabe71', '#c2c1ec', '#fbb5d1'];
-  function yearDigits(y) {
-    return String(y).split('').map((ch, i) => {
-      const c = YEAR_COLORS[i % YEAR_COLORS.length];
-      return `<svg class="yd" viewBox="0 0 64 100" aria-hidden="true"><text x="32" y="81" text-anchor="middle" fill="${c}" stroke="${c}">${ch}</text></svg>`;
+  // 몽글몽글한 글자: 한 글자씩 다른 색으로, 테두리를 둥근 점선으로 덧그려 올록볼록한 모양을 낸다.
+  // 숫자는 좁은 칸(64), 한글은 넓은 칸(96)에 한 글자씩 그린다. start는 첫 글자 색의 순번
+  const FLUFFY_COLORS = ['#ee6a16', '#fabe71', '#c2c1ec', '#fbb5d1'];
+  function fluffy(text, start = 0) {
+    return [...String(text)].map((ch, i) => {
+      const c = FLUFFY_COLORS[(i + start) % FLUFFY_COLORS.length];
+      const w = /[0-9]/.test(ch) ? 64 : 96;
+      return `<svg class="yd${w === 96 ? ' yd--w' : ''}" viewBox="0 0 ${w} 100" aria-hidden="true"><text x="${w / 2}" y="81" text-anchor="middle" fill="${c}" stroke="${c}">${esc(ch)}</text></svg>`;
     }).join('');
   }
+  const yearDigits = y => fluffy(y);
+  // 화면 제목(프로젝트 플래너 · 공부일기 · 이벤트)도 같은 글자 모양으로 바꾼다
+  $$('.fluffy').forEach(el => {
+    const text = el.textContent.trim();
+    el.setAttribute('role', 'img');
+    el.setAttribute('aria-label', text);
+    el.innerHTML = fluffy(text, Number(el.dataset.start) || 0);
+  });
 
   function renderYear() {
     const y = viewYear;
