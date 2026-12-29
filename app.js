@@ -657,7 +657,7 @@
   function refreshStudyUI() {
     const key = studyFormKey();
     const editing = !!editingKey;
-    $('#studyMode').textContent = editing ? `${formatLong(editingKey)} 공부일기를 수정하는 중` : '새 공부일기';
+    $('#studyMode').textContent = editing ? `${formatLong(editingKey)} 공부일기를 수정하는 중` : '';
     $('#studyDow').textContent = key ? `(${weekdayOf(key)}요일)` : '';
     $('#studySave').disabled = editing;
     $('#studyEdit').disabled = !editing;
@@ -805,7 +805,7 @@
   function refreshEventUI() {
     const key = eventFormKey();
     const editing = !!editingEvent;
-    $('#eventMode').textContent = editing ? '등록된 이벤트를 수정하는 중' : '새 이벤트';
+    $('#eventMode').textContent = editing ? '등록된 이벤트를 수정하는 중' : '';
     $('#eventDow').textContent = key ? `(${weekdayOf(key)}요일)` : '';
     $('#eventSave').disabled = editing;
     $('#eventEdit').disabled = !editing;
