@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
 <!-- style.css·app.js를 고치면 아래 ?v= 값도 함께 바꾼다. 휴대폰 브라우저가 예전 파일을 계속 쓰는 것을 막는다 -->
-<link rel="stylesheet" href="style.css?v=20261229e">
+<link rel="stylesheet" href="style.css?v=20261229f">
 </head>
 <body>
 
@@ -472,7 +472,19 @@
   </article>
 </div>
 
-<script src="config.js?v=20261229e"></script>
-<script src="app.js?v=20261229e"></script>
+<!-- ===== 앱 설치 (설치할 수 있는 브라우저에서만, 아직 설치하지 않았을 때 보인다) ===== -->
+<button type="button" class="cloud-pill install-pill no-print" id="installPill" hidden>⬇ 앱 설치</button>
+<div class="viewer no-print" id="installDialog" hidden>
+  <article class="viewer-card cloud-card" role="dialog" aria-modal="true" aria-labelledby="installTitle">
+    <h2 id="installTitle">앱 설치</h2>
+    <p class="cloud-note" id="installHelp"></p>
+    <div class="viewer-actions">
+      <button type="button" class="btn" data-install-close>닫기</button>
+    </div>
+  </article>
+</div>
+
+<script src="config.js?v=20261229f"></script>
+<script src="app.js?v=20261229f"></script>
 </body>
 </html>

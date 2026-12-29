@@ -1281,4 +1281,38 @@
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('sw.js').catch(() => { /* 등록에 실패해도 앱은 그대로 쓸 수 있다 */ });
   }
+
+  // 앱 설치 단추. 크롬·삼성 인터넷·엣지는 누르면 바로 설치 창이 뜬다.
+  // 아이폰·아이패드는 브라우저가 설치 창을 띄워 주지 않아서, 직접 추가하는 방법을 알려 준다.
+  const installPill = $('#installPill');
+  const installDialog = $('#installDialog');
+  let installEvent = null;
+  const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const showInstall = () => { installPill.hidden = installed() || !(installEvent || isApple); };
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault(); // 브라우저의 작은 안내 대신 이 단추로 설치한다
+    installEvent = e;
+    showInstall();
+  });
+  window.addEventListener('appinstalled', () => { installEvent = null; installPill.hidden = true; });
+  installPill.addEventListener('click', async () => {
+    if (installEvent) {
+      const ev = installEvent;
+      installEvent = null; // 설치 창은 한 번만 띄울 수 있다
+      ev.prompt();
+      try { await ev.userChoice; } catch (e) { /* 창을 닫은 경우 */ }
+      showInstall();
+      return;
+    }
+    $('#installHelp').innerHTML = /CriOS|FxiOS|EdgiOS|KAKAOTALK|NAVER/.test(navigator.userAgent)
+      ? '아이폰에서는 <b>사파리</b>로 이 주소를 열어 주세요.<br>그다음 아래쪽 <b>공유 단추</b>(네모에 화살표)를 누르고<br><b>홈 화면에 추가</b>를 누르면 설치됩니다.'
+      : '아래쪽 <b>공유 단추</b>(네모에 화살표)를 누르고<br>목록에서 <b>홈 화면에 추가</b>를 누르면 설치됩니다.';
+    installDialog.hidden = false;
+  });
+  installDialog.addEventListener('click', e => {
+    if (e.target === installDialog || e.target.closest('[data-install-close]')) installDialog.hidden = true;
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') installDialog.hidden = true; });
+  showInstall();
 })();
