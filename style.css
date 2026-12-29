@@ -625,15 +625,22 @@ body[data-view="main"] .topnav a:hover { background: #fdf6dc; }
   text-decoration: none;
 }
 .lg:hover { border-color: var(--purple); background: var(--purple-ll); }
-.lg i { width: 14px; height: 14px; border-radius: 4px; border: 1px solid rgba(0, 0, 0, .12); }
 .lg small { font-size: 12px; color: var(--ink-soft); }
 .lg-empty { font-size: 14px; color: var(--ink-soft); line-height: 30px; }
 
-.m-g { --mc: #8a9a45; --mw: #bcc88b; }
-.m-p { --mc: #f39bc3; --mw: #f9c8df; }
-.m-o { --mc: #e8742a; --mw: #f5b997; }
-.m-y { --mc: #f3b061; --mw: #fadcb4; }
-.m-l { --mc: #aaa4df; --mw: #d6d3f2; }
+/* 달마다 다른 색: --mc는 달 이름, --mf는 프로젝트 기간을 칠하는 색 */
+.m-1 { --mc: #8a9a45; --mf: #c3cf93; }
+.m-2 { --mc: #f39bc3; --mf: #f9c8df; }
+.m-3 { --mc: #e8742a; --mf: #f5b997; }
+.m-4 { --mc: #e9a23f; --mf: #fadcb4; }
+.m-5 { --mc: #a59ee0; --mf: #d6d3f2; }
+.m-6 { --mc: #569fd6; --mf: #b9dcf5; }
+.m-7 { --mc: #45b389; --mf: #b3e6cd; }
+.m-8 { --mc: #e2605e; --mf: #f6b0ae; }
+.m-9 { --mc: #cfa915; --mf: #f6e493; }
+.m-10 { --mc: #ac6fd4; --mf: #dfc0f1; }
+.m-11 { --mc: #38a9a7; --mf: #a8dedc; }
+.m-12 { --mc: #cf4f95; --mf: #eda6c9; }
 
 .ygrid {
   display: grid;
@@ -644,7 +651,6 @@ body[data-view="main"] .topnav a:hover { background: #fdf6dc; }
 .ym, .yc { position: relative; height: 62px; border-right: 1px solid #b4b4ab; border-bottom: 1px solid #b4b4ab; }
 .ym { display: flex; align-items: center; justify-content: center; font-size: 25px; color: var(--mc); letter-spacing: 1px; }
 .yc { background: #fff; }
-.yc.we { background: var(--mw); }
 .yc .d { position: relative; z-index: 1; display: block; padding: 3px 0 0 3px; font-size: 10px; line-height: 1; color: #57534f; white-space: nowrap; }
 .yc .d i { font-style: normal; font-size: 8.5px; }
 .yc.today { box-shadow: inset 0 0 0 2.5px var(--ink); }
@@ -652,7 +658,8 @@ body[data-view="main"] .topnav a:hover { background: #fdf6dc; }
 .yc.lead { z-index: 2; }
 
 .fills { position: absolute; inset: 0; display: flex; flex-direction: column; }
-.fill { position: relative; flex: 1; min-height: 0; }
+.fill { position: relative; flex: 1; min-height: 0; background: var(--mf); }
+.fill + .fill { border-top: 2px solid #fff; } /* 같은 날 겹치는 프로젝트는 흰 줄로 구분 */
 .pname {
   position: absolute;
   left: 4px;

@@ -398,36 +398,23 @@
   const todayKey = () => { const t = new Date(); return dateKey(t.getFullYear(), t.getMonth() + 1, t.getDate()); };
 
   /* ========== 메인 화면: 연간 달력 ========== */
-  const MONTH_TONES = ['g', 'p', 'o', 'y', 'l']; // 달마다 돌아가며 쓰는 색 (초록·분홍·주황·살구·연보라)
-  const PROJECT_COLORS = ['#8fc4ee', '#f59a9a', '#7fd6a8', '#f6d365', '#c3a0ef', '#f7ad6b', '#72d0cf', '#ef97cc'];
-
   const initialYear = () => (Number.isInteger(store.year) ? store.year : Math.max(new Date().getFullYear(), 2027));
   let viewYear = initialYear();
   let flashKey = null; // 방금 저장한 공부일기 칸을 잠깐 강조
 
   // 시작일·마감일이 적힌 프로젝트를 달력에 칠할 기간으로 바꾼다
   function projectRanges() {
-    const entries = Object.entries(store.projects).sort((a, b) => (a[1].created || 0) - (b[1].created || 0));
-    const used = new Set(entries.map(([, p]) => p.color).filter(Number.isInteger));
     const list = [];
-    let changed = false;
+    const entries = Object.entries(store.projects).sort((a, b) => (a[1].created || 0) - (b[1].created || 0));
     for (const [id, p] of entries) {
       const s = parseDate(p.data['start.y'], p.data['start.m'], p.data['start.d']);
       const e = parseDate(p.data['deadline.y'], p.data['deadline.m'], p.data['deadline.d']);
       if (!s && !e) continue;
-      if (!Number.isInteger(p.color)) { // 프로젝트마다 한 번 정한 색을 계속 쓴다
-        let c = 0;
-        while (used.has(c)) c++;
-        p.color = c;
-        used.add(c);
-        changed = true;
-      }
       let from = (s || e).key;
       let to = (e || s).key;
       if (from > to) [from, to] = [to, from];
-      list.push({ id, from, to, name: (p.data.name || '').trim() || UNTITLED, color: PROJECT_COLORS[p.color % PROJECT_COLORS.length] });
+      list.push({ id, from, to, name: (p.data.name || '').trim() || UNTITLED });
     }
-    if (changed) save();
     return list;
   }
 
@@ -442,18 +429,16 @@
 
     let html = '';
     for (let m = 1; m <= 12; m++) {
-      const tone = MONTH_TONES[(m - 1) % MONTH_TONES.length];
       const days = new Date(y, m, 0).getDate();
       const monthEnd = dateKey(y, m, days);
-      html += `<div class="ym m-${tone}">${m}월</div>`;
+      html += `<div class="ym m-${m}">${m}월</div>`; // 색은 달마다 다르다 (style.css의 .m-1 ~ .m-12)
 
       for (let d = 1; d <= 31; d++) {
         if (d > days) { html += '<div class="yc void"></div>'; continue; }
         const key = dateKey(y, m, d);
         const dow = new Date(y, m - 1, d).getDay();
         const here = ranges.filter(r => r.from <= key && key <= r.to);
-        const cls = ['yc', `m-${tone}`];
-        if (dow === 0 || dow === 6) cls.push('we');
+        const cls = ['yc', `m-${m}`];
         if (key === today) cls.push('today');
         if (key === flashKey) cls.push('flash');
 
@@ -462,12 +447,12 @@
           cls.push('has-p');
           let lead = false;
           inner += '<div class="fills">' + here.map(r => {
-            const base = `class="fill" data-pid="${esc(r.id)}" style="background:${r.color}`;
-            if (d !== 1 && r.from !== key) return `<div ${base}"></div>`;
+            const base = `class="fill" data-pid="${esc(r.id)}"`; // 칸 색은 프로젝트가 아니라 그 달의 색
+            if (d !== 1 && r.from !== key) return `<div ${base}></div>`;
             // 이 달 줄에서 색이 시작되는 칸에만 프로젝트 이름을 적는다
             lead = true;
             const span = (r.to < monthEnd ? keyParts(r.to).d : days) - d + 1;
-            return `<div ${base};--span:${span}"><span class="pname">${esc(r.name)}</span></div>`;
+            return `<div ${base} style="--span:${span}"><span class="pname">${esc(r.name)}</span></div>`;
           }).join('') + '</div>';
           if (lead) cls.push('lead');
         }
@@ -484,9 +469,9 @@
 
     $('#yearLegend').innerHTML = ranges.length
       ? ranges.map(r =>
-        `<a class="lg" href="#project/${esc(r.id)}" title="프로젝트 열기"><i style="background:${r.color}"></i>${esc(r.name)}` +
+        `<a class="lg" href="#project/${esc(r.id)}" title="프로젝트 열기">${esc(r.name)}` +
         `<small>${formatShort(r.from)}${r.to !== r.from ? ` ~ ${formatShort(r.to)}` : ''}</small></a>`).join('')
-      : '<span class="lg-empty">프로젝트 화면에서 시작일과 마감일을 적으면 그 기간만큼 달력 칸에 색이 채워집니다.</span>';
+      : '<span class="lg-empty">프로젝트 화면에서 시작일과 마감일을 적으면 그 기간만큼 달력 칸에 그 달의 색이 채워집니다.</span>';
   }
 
   function changeYear(step) {
