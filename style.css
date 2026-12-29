@@ -1,3 +1,10 @@
+@font-face {
+  font-family: 'GumiRomance'; /* 낭만있구미체 (구미시) */
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2410-1@1.0/GumiRomanceTTF.woff2') format('woff2');
+  font-weight: 100 900; /* 굵기가 하나뿐인 글꼴이라 인위적으로 굵게 만들지 않도록 */
+  font-display: swap;
+}
+
 :root {
   --ink: #5d4b57;
   --ink-soft: #94828e;
@@ -28,8 +35,8 @@ body {
   margin: 0;
   background: #f3edf1;
   color: var(--ink);
-  font-family: 'Gaegu', 'Nanum Gothic', 'Malgun Gothic', sans-serif;
-  font-size: 17px;
+  font-family: 'GumiRomance', 'Jua', 'Malgun Gothic', sans-serif;
+  font-size: 16px;
   line-height: 1.3;
 }
 
@@ -142,7 +149,6 @@ svg.clip { width: 20px; height: 40px; }
   border-radius: 10px 10px 0 0;
 }
 .band--left { justify-content: flex-start; padding-left: 124px; }
-.band--pink { background: #fdebe6; }
 
 .tape {
   position: absolute;
@@ -166,7 +172,7 @@ svg.clip { width: 20px; height: 40px; }
 .note-wrap { position: relative; align-self: start; }
 .note { position: relative; padding: 30px 16px 16px; }
 .note h2 { font-size: 19px; letter-spacing: 1.5px; text-align: center; }
-.note p { margin: 8px 0 2px; font-size: 15.5px; white-space: nowrap; }
+.note p { margin: 8px 0 2px; font-size: 14px; white-space: nowrap; }
 
 .note-wrap--vision { margin: 12px 0 0 14px; transform: rotate(-1.6deg); }
 .note-wrap--vision .note {
@@ -195,12 +201,11 @@ svg.branch { left: -30px; bottom: -30px; width: 50px; height: 84px; transform: r
 svg.pot { right: -22px; bottom: -34px; width: 66px; height: 91px; }
 
 .title { position: relative; text-align: center; padding-top: 2px; }
-.title h1 { line-height: 1; font-weight: 400; }
+.title h1 { line-height: 1.02; font-weight: 400; }
 .t-project, .t-planner { display: block; }
 .t-project {
-  font-family: 'Jua', 'Gaegu', sans-serif;
-  font-size: 94px;
-  letter-spacing: 6px;
+  font-size: 84px;
+  letter-spacing: 4px;
   color: #b9a7e0;
   text-shadow:
     -2px -2px 0 #7d68b3, 2px -2px 0 #7d68b3, -2px 2px 0 #7d68b3, 2px 2px 0 #7d68b3,
@@ -208,10 +213,9 @@ svg.pot { right: -22px; bottom: -34px; width: 66px; height: 91px; }
     3px 5px 0 rgba(125, 104, 179, .25);
 }
 .t-planner {
-  margin-top: -14px;
-  font-family: 'Nanum Brush Script', 'Gaegu', cursive;
-  font-size: 128px;
-  letter-spacing: 4px;
+  margin-top: 2px;
+  font-size: 98px;
+  letter-spacing: 6px;
   color: #f9a3b6;
   text-shadow:
     -1.500px -1.500px 0 #dc6f8b, 1.500px -1.500px 0 #dc6f8b, -1.500px 1.500px 0 #dc6f8b, 1.500px 1.500px 0 #dc6f8b,
@@ -221,10 +225,10 @@ svg.pot { right: -22px; bottom: -34px; width: 66px; height: 91px; }
 .title .s1 { left: 4px; top: 22px; }
 .title .s2 { right: 0; top: 40px; }
 .title .s3 { left: 16px; top: 96px; width: 16px; height: 16px; }
-.title .h1 { left: 26px; top: 128px; width: 20px; height: 20px; transform: rotate(-14deg); }
-.title .h2 { right: 10px; top: 96px; width: 24px; height: 24px; transform: rotate(14deg); }
+.title .h1 { left: 14px; top: 150px; width: 20px; height: 20px; transform: rotate(-14deg); }
+.title .h2 { right: 2px; top: 120px; width: 24px; height: 24px; transform: rotate(14deg); }
 
-.ribbon { position: relative; display: inline-block; margin-top: -8px; transform: rotate(-1deg); }
+.ribbon { position: relative; display: inline-block; margin-top: 12px; transform: rotate(-1deg); }
 .ribbon span {
   position: relative;
   z-index: 1;
@@ -265,22 +269,23 @@ svg.star-deco { width: 17px; height: 17px; fill: var(--yellow); stroke: var(--ye
 
 .info-basic { display: flex; flex-direction: column; justify-content: space-between; gap: 4px; }
 .info-row { display: flex; align-items: center; gap: 8px; min-height: 30px; }
-.info-row label { width: 108px; font-weight: 700; letter-spacing: .5px; white-space: nowrap; }
+.info-row label { width: 112px; letter-spacing: .3px; white-space: nowrap; }
 .info-row b { font-weight: 400; }
 
 .date { display: inline-flex; align-items: flex-end; gap: 2px; white-space: nowrap; }
 .date input {
-  width: 27px;
+  font-size: 14px;
+  width: 24px;
   height: 22px;
   padding: 0;
   text-align: center;
   border-bottom: 1.5px solid var(--line);
 }
-.date input:first-child { width: 36px; }
+.date input:first-child { width: 40px; }
 .date i { font-style: normal; color: var(--ink-soft); }
 .info .date { gap: 4px; }
-.info .date input { width: 34px; height: 26px; }
-.info .date input:first-child { width: 50px; }
+.info .date input { width: 32px; height: 26px; font-size: 16px; }
+.info .date input:first-child { width: 52px; }
 
 .goals li, .dots li, .bullets li { display: flex; align-items: center; gap: 8px; }
 .goals { counter-reset: goal; }
@@ -339,6 +344,10 @@ svg.star-deco { width: 17px; height: 17px; fill: var(--yellow); stroke: var(--ye
 .ms:last-child .ms-head { padding-right: 8px; }
 .ms-chip {
   flex: 1;
+  width: 100%;
+  padding: 0 6px;
+  color: var(--ink);
+  cursor: text;
   height: 24px;
   line-height: 24px;
   text-align: center;
@@ -352,12 +361,15 @@ svg.star-deco { width: 17px; height: 17px; fill: var(--yellow); stroke: var(--ye
 .ms:nth-child(3) .ms-chip { background: #fde3ad; }
 .ms:nth-child(4) .ms-chip { background: #d5e5c2; }
 .ms:nth-child(5) .ms-chip { background: var(--blue-l); }
+.ms-chip::placeholder { color: var(--ink); opacity: .45; font-size: inherit; }
+.ms-chip:hover { box-shadow: 0 0 0 1.5px rgba(107, 85, 96, .28); }
+.ms-chip:focus { box-shadow: 0 0 0 2px var(--purple-d); }
 .ms-head svg { width: 20px; height: 12px; flex: none; margin-right: -6px; }
 .ms-body { padding: 6px 12px 0 14px; }
 .ms + .ms .ms-body { border-left: 1.5px solid var(--card-line); }
 .ms-date { display: flex; align-items: flex-end; gap: 6px; font-size: 16px; margin-bottom: 2px; white-space: nowrap; }
 .bullets li { min-height: 27px; }
-.bullets li::before { content: '•'; flex: none; font-size: 18px; line-height: 1; }
+.bullets li::before { content: ''; flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--ink); }
 .ms .bullets li { min-height: 25px; }
 .ms .bullets .line { height: 23px; }
 
@@ -366,8 +378,8 @@ svg.star-deco { width: 17px; height: 17px; fill: var(--yellow); stroke: var(--ye
 .row > * { min-width: 0; }
 .row--work { grid-template-columns: minmax(0, 1fr) 306px; }
 
-.tasks table, .budget table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.tasks th, .budget th {
+.tasks table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.tasks th {
   padding: 5px 4px;
   font-size: 15px;
   font-weight: 700;
@@ -375,7 +387,7 @@ svg.star-deco { width: 17px; height: 17px; fill: var(--yellow); stroke: var(--ye
   border-bottom: 1.5px solid var(--card-line);
 }
 .tasks th { background: var(--purple-ll); border-top: 1.5px solid var(--card-line); }
-.tasks th + th, .tasks td + td, .budget th + th, .budget td + td, .budget tfoot td { border-left: 1.5px solid var(--card-line); }
+.tasks th + th, .tasks td + td { border-left: 1.5px solid var(--card-line); }
 .tasks td { height: 31px; padding: 0 6px; border-bottom: 1.5px solid var(--card-line); }
 .tasks tbody tr:last-child td { border-bottom: 0; }
 .cell { width: 100%; height: 26px; padding: 0 4px; border-radius: 4px; }
@@ -448,7 +460,7 @@ svg.star-deco { width: 17px; height: 17px; fill: var(--yellow); stroke: var(--ye
 .tracker-body { display: flex; align-items: center; gap: 16px; padding: 12px 16px 14px 20px; }
 #donut { width: 104px; height: 104px; flex: none; }
 #donut.is-sample { opacity: .5; }
-#donut text { font-family: 'Gaegu', sans-serif; font-weight: 700; fill: var(--ink); }
+#donut text { fill: var(--ink); }
 .legend { flex: 1; }
 .legend li { display: flex; align-items: flex-end; gap: 8px; min-height: 26px; font-size: 16px; white-space: nowrap; }
 .legend .sw { width: 14px; height: 14px; border-radius: 50%; flex: none; margin-bottom: 3px; }
@@ -460,31 +472,18 @@ svg.star-deco { width: 17px; height: 17px; fill: var(--yellow); stroke: var(--ye
 .resources .bullets li:nth-child(n+4) { width: 52%; }
 svg.books { right: 4px; bottom: 6px; width: 124px; height: 85px; }
 
-/* ===== 위험 · 예산 · 메모 ===== */
-.row--bottom { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.05fr); }
+/* ===== 위험 · 메모 ===== */
+.row--bottom { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 
 .risk { padding: 12px 16px 12px; background: #fffaf2; border-color: #f0e2d2; }
 .sub { margin-top: 6px; font-size: 16px; }
 .sub--indent, .bullets--indent { margin-left: 44px; }
 svg.flower { left: 8px; bottom: 8px; width: 42px; height: 70px; }
 
-.budget th { background: #fef3ef; }
-.budget td { height: 34px; padding: 0 4px; border-bottom: 1.5px solid var(--card-line); }
-.budget tfoot th, .budget tfoot td { height: 40px; border-bottom: 0; background: #fef3ef; }
-.budget tfoot tr > :first-child { border-radius: 0 0 0 10px; }
-.budget tfoot tr > :last-child { border-radius: 0 0 10px 0; }
-.budget .cat { display: flex; align-items: center; gap: 6px; }
-.budget .cat::before { content: '•'; font-size: 18px; line-height: 1; }
-.money { white-space: nowrap; font-size: 16px; }
-.budget td.money { padding: 0 2px 0 5px; }
-.money i { font-style: normal; font-family: 'Malgun Gothic', 'Nanum Gothic', sans-serif; font-size: 13px; color: var(--ink-soft); margin-right: 1px; }
-.money .cell { width: calc(100% - 15px); padding: 0 2px; }
-.money output { font-weight: 700; }
-svg.calc { right: 2px; bottom: 2px; width: 74px; height: 68px; }
 
-.notes { padding: 12px 18px 14px; }
+.notes { display: flex; flex-direction: column; padding: 12px 18px 14px; }
 .notes .sec-title { margin-bottom: 2px; }
-.notes .lined { height: 189px; padding-right: 58px; }
+.notes .lined { flex: 1; min-height: 216px; padding-right: 70px; }
 svg.mugplant { right: 8px; bottom: 8px; width: 66px; height: 88px; }
 
 /* ===== 꼬리말 ===== */
@@ -545,7 +544,7 @@ svg.coffee { left: 24px; top: 6px; width: 50px; height: 70px; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body { background: #fff; }
   .no-print { display: none !important; }
-  .page { margin: 0 auto; box-shadow: none; border-radius: 0; zoom: .69; }
+  .page { margin: 0 auto; box-shadow: none; border-radius: 0; zoom: .655; }
   .card, .foot, .hero { break-inside: avoid; }
   input:focus, textarea:focus { background-color: transparent; }
   ::placeholder { color: transparent; }

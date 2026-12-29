@@ -3,7 +3,6 @@
 
   const KEY = 'pjt-diary:v1';
   const DEFAULT_TASKS = 10;
-  const BUDGET_ROWS = 4;
   const UNTITLED = '제목 없는 프로젝트';
 
   const STATUS = {
@@ -92,25 +91,17 @@
     $('#goals').innerHTML = lineItems('goal', 3, '목표');
     $('#criteria').innerHTML = lineItems('crit', 5, '성공 기준');
     $('#resources').innerHTML = lineItems('res', 5, '필요한 자원');
-    $('#risks').innerHTML = lineItems('risk', 3, '위험 요소');
-    $('#solutions').innerHTML = lineItems('sol', 3, '해결책');
+    $('#risks').innerHTML = lineItems('risk', 4, '위험 요소');
+    $('#solutions').innerHTML = lineItems('sol', 4, '해결책');
 
     $('#milestones').innerHTML = Array.from({ length: 5 }, (_, i) => `
       <div class="ms">
-        <div class="ms-head"><span class="ms-chip">마일스톤 ${i + 1}</span>${i < 4 ? '<svg><use href="#i-arrow"/></svg>' : ''}</div>
+        <div class="ms-head"><input class="ms-chip" data-key="m${i}.title" data-default="마일스톤 ${i + 1}" placeholder="마일스톤 ${i + 1}" maxlength="24" title="눌러서 이름 수정" aria-label="마일스톤 ${i + 1} 이름">${i < 4 ? '<svg><use href="#i-arrow"/></svg>' : ''}</div>
         <div class="ms-body">
           <div class="ms-date">날짜: ${dateTrio(`m${i}.date`)}</div>
           <ul class="bullets">${lineItems(`m${i}.item`, 4, `마일스톤 ${i + 1} 항목`)}</ul>
         </div>
       </div>`).join('');
-
-    $('#budgetBody').innerHTML = Array.from({ length: BUDGET_ROWS }, (_, i) => `
-      <tr>
-        <td><span class="cat"><input class="cell" data-key="b${i}.cat" aria-label="항목 ${i + 1}"></span></td>
-        <td class="money"><i>₩</i><input class="cell" data-key="b${i}.budget" data-money inputmode="numeric" aria-label="예산 ${i + 1}"></td>
-        <td class="money"><i>₩</i><input class="cell" data-key="b${i}.actual" data-money inputmode="numeric" aria-label="실제 ${i + 1}"></td>
-        <td><input class="cell" data-key="b${i}.note" aria-label="비고 ${i + 1}"></td>
-      </tr>`).join('');
 
     $('#legend').innerHTML = ['todo', 'doing', 'hold', 'done'].map(k =>
       `<li><span class="sw" style="background:${STATUS[k].color}"></span>${STATUS[k].label}<span class="cnt" data-count="${k}"></span></li>`).join('');
@@ -135,7 +126,8 @@
 
   /* ---------- 화면 갱신 ---------- */
   function fill(root = document) {
-    $$('[data-key]', root).forEach(el => { el.value = data[el.dataset.key] ?? ''; });
+    // 저장된 값이 없으면 기본 이름(data-default)을 보여 준다
+    $$('[data-key]', root).forEach(el => { el.value = data[el.dataset.key] ?? el.dataset.default ?? ''; });
   }
 
   function refreshTask(i) {
@@ -190,24 +182,6 @@
     $$('[data-count]').forEach(el => { el.textContent = total ? `${counts[el.dataset.count]}개` : ''; });
   }
 
-  const toNumber = v => {
-    const n = parseFloat(String(v ?? '').replace(/[^\d.-]/g, ''));
-    return Number.isFinite(n) ? n : 0;
-  };
-  const formatMoney = n => n.toLocaleString('ko-KR');
-
-  function updateBudget() {
-    for (const [field, outId] of [['budget', '#sumBudget'], ['actual', '#sumActual']]) {
-      let sum = 0;
-      let any = false;
-      for (let i = 0; i < BUDGET_ROWS; i++) {
-        const v = data[`b${i}.${field}`];
-        if (v != null && String(v).trim() !== '') { any = true; sum += toNumber(v); }
-      }
-      $(outId).textContent = any ? formatMoney(sum) : '';
-    }
-  }
-
   function refreshSelect() {
     const sel = $('#projectSelect');
     const entries = Object.entries(store.projects).sort((a, b) => (a[1].created || 0) - (b[1].created || 0));
@@ -228,7 +202,6 @@
     for (let i = 0; i < taskCount(); i++) refreshTask(i);
     refreshPriority();
     updateDonut();
-    updateBudget();
     refreshSelect();
   }
 
@@ -248,25 +221,16 @@
       }
     }
 
-    setValue(key, el.value);
+    // 기본 이름과 같으면 따로 저장하지 않는다
+    setValue(key, el.value === el.dataset.default ? '' : el.value);
     if (key === 'name') refreshSelect();
-    if (el.hasAttribute('data-money')) updateBudget();
     save();
   });
 
-  // 금액 칸에서 벗어나면 천 단위 쉼표를 넣어 정리
+  // 이름 칸(마일스톤)을 비워 두고 벗어나면 기본 이름으로 되돌림
   document.addEventListener('focusout', e => {
     const el = e.target;
-    if (!el.hasAttribute || !el.hasAttribute('data-money')) return;
-    const raw = el.value.trim();
-    if (!raw) return;
-    const formatted = /\d/.test(raw) ? formatMoney(toNumber(raw)) : '';
-    if (formatted !== el.value) {
-      el.value = formatted;
-      setValue(el.dataset.key, formatted);
-      updateBudget();
-      save();
-    }
+    if (el.dataset && el.dataset.default && el.value.trim() === '') el.value = el.dataset.default;
   });
 
   document.addEventListener('change', e => {
