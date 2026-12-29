@@ -422,13 +422,24 @@
     return list;
   }
 
+  // 연도 숫자: 한 글자씩 다른 색으로, 테두리를 둥근 점선으로 덧그려 몽글몽글한 모양을 낸다
+  const YEAR_COLORS = ['#ee6a16', '#fabe71', '#c2c1ec', '#fbb5d1'];
+  function yearDigits(y) {
+    return String(y).split('').map((ch, i) => {
+      const c = YEAR_COLORS[i % YEAR_COLORS.length];
+      return `<svg class="yd" viewBox="0 0 64 100" aria-hidden="true"><text x="32" y="81" text-anchor="middle" fill="${c}" stroke="${c}">${ch}</text></svg>`;
+    }).join('');
+  }
+
   function renderYear() {
     const y = viewYear;
     const ranges = projectRanges();
     const today = todayKey();
     const events = eventsByDate();
 
-    $('#yearBig').textContent = y;
+    const big = $('#yearBig');
+    big.setAttribute('aria-label', `${y}년`);
+    big.innerHTML = yearDigits(y);
     let html = '';
     for (let m = 1; m <= 12; m++) {
       const days = new Date(y, m, 0).getDate();
