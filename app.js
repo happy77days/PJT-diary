@@ -1163,6 +1163,7 @@
   const loadScript = src => new Promise((resolve, reject) => {
     const el = document.createElement('script');
     el.src = src;
+    el.crossOrigin = 'anonymous'; // 설치형 앱이 인터넷 없이도 쓸 수 있게 보관할 수 있도록
     el.onload = resolve;
     el.onerror = () => { el.remove(); reject(new Error('load')); };
     document.head.appendChild(el);
@@ -1275,4 +1276,9 @@
   startNewEvent();
   route();
   cloudStart();
+
+  // 설치형 앱(PWA): 인터넷이 없어도 화면이 뜨도록 파일을 보관하는 서비스 워커를 등록한다
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('sw.js').catch(() => { /* 등록에 실패해도 앱은 그대로 쓸 수 있다 */ });
+  }
 })();
