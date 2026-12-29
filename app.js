@@ -463,9 +463,10 @@
         if (evs) {
           cls.push('has-ev');
           const label = evs.length === 1 ? evs[0].title : `이벤트 ${evs.length}`;
-          inner += `<button type="button" class="event-chip" data-events="${key}" title="${esc(evs.map(ev => ev.title).join(', '))}">${esc(label)}</button>`;
+          inner += `<button type="button" class="event-chip" data-events="${key}" title="${esc(evs.map(ev => ev.title).join(', '))}"><span>${esc(label)}</span></button>`;
         }
         if (store.study[key]) {
+          cls.push('has-study');
           inner += `<button type="button" class="study-chip" data-study="${key}" title="${formatLong(key)} 공부일기 보기">공부<br>일기</button>`;
         }
         const title = here.length ? ` title="${esc(here.map(r => r.name).join(', '))}"` : '';
