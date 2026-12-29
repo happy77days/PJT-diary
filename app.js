@@ -433,7 +433,11 @@
     for (let m = 1; m <= 12; m++) {
       const days = new Date(y, m, 0).getDate();
       const monthEnd = dateKey(y, m, days);
+      const firstDow = new Date(y, m - 1, 1).getDay();
+      // 넓은 화면에서는 .ymonth가 없는 것처럼 동작해 한 달이 한 줄이 되고, 좁은 화면에서는 달마다 7칸짜리 달력이 된다
+      html += `<div class="ymonth" data-m="${m}">`;
       html += `<div class="ym m-${m}">${m}월</div>`; // 색은 달마다 다르다 (style.css의 .m-1 ~ .m-12)
+      html += '<div class="yc pad"></div>'.repeat(firstDow); // 좁은 화면 달력에서 1일 앞의 빈칸
 
       for (let d = 1; d <= 31; d++) {
         if (d > days) { html += '<div class="yc void"></div>'; continue; }
@@ -448,15 +452,20 @@
         if (here.length) {
           cls.push('has-p');
           let lead = false;
+          let weekLead = false;
           inner += '<div class="fills">' + here.map(r => {
             const base = `class="fill" data-pid="${esc(r.id)}"`; // 칸 색은 프로젝트가 아니라 그 달의 색
-            if (d !== 1 && r.from !== key) return `<div ${base}></div>`;
-            // 이 달 줄에서 색이 시작되는 칸에만 프로젝트 이름을 적는다
-            lead = true;
+            // 이 달 줄에서 색이 시작되는 칸에 프로젝트 이름을 적는다.
+            // 좁은 화면 달력은 주마다 줄이 바뀌므로 일요일 칸에도 한 번 더 적는다 (.wk-only)
+            const first = d === 1 || r.from === key;
+            if (!first && dow !== 0) return `<div ${base}></div>`;
+            if (first) lead = true; else weekLead = true;
             const span = (r.to < monthEnd ? keyParts(r.to).d : days) - d + 1;
-            return `<div ${base} style="--span:${span}"><span class="pname">${esc(r.name)}</span></div>`;
+            const wspan = Math.min(span, 7 - dow); // 그 주의 토요일까지만
+            return `<div ${base} style="--span:${span};--wspan:${wspan}"><span class="pname${first ? '' : ' wk-only'}">${esc(r.name)}</span></div>`;
           }).join('') + '</div>';
           if (lead) cls.push('lead');
+          if (weekLead) cls.push('wlead');
         }
         inner += `<span class="d">${d} <i>${WEEKDAYS[dow]}</i></span>`;
         const evs = events[key];
@@ -472,9 +481,19 @@
         const title = here.length ? ` title="${esc(here.map(r => r.name).join(', '))}"` : '';
         html += `<div class="${cls.join(' ')}" data-date="${key}"${title}>${inner}</div>`;
       }
+      html += '<div class="yc pad"></div>'.repeat((7 - (firstDow + days) % 7) % 7); // 마지막 주의 남는 칸
+      html += '</div>';
     }
     $('#yearGrid').innerHTML = html;
     flashKey = null;
+  }
+
+  // 좁은 화면에서는 달이 세로로 길게 쌓이므로, 그 날짜가 있는 달이 바로 보이게 내려 준다
+  const narrowCalendar = window.matchMedia('(max-width: 1179px)');
+  function scrollToMonth(key) {
+    if (!key || !narrowCalendar.matches || keyParts(key).y !== viewYear) return;
+    const el = $(`.ymonth[data-m="${keyParts(key).m}"]`);
+    if (el) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - 62));
   }
 
   function changeYear(step) {
@@ -858,6 +877,8 @@
     const view = ['project', 'study', 'event'].includes(name) ? name : 'main';
 
     if (saveTimer) flush(); // 프로젝트에서 방금 고친 날짜가 달력에 바로 반영되도록
+    const hadViewer = !viewer.hidden || !eventViewer.hidden;
+    const flashed = flashKey; // renderYear가 지우기 전에 기억해 둔다
     closeViewer();
     document.body.dataset.view = view;
     $$('[data-view-panel]').forEach(el => { el.hidden = el.dataset.viewPanel !== view; });
@@ -901,7 +922,15 @@
     }
 
     updateTitle();
-    if (name !== 'view' && name !== 'events') window.scrollTo(0, 0);
+    if (name === 'view' || name === 'events') return; // 보기 창은 달력 위에 뜨므로 달력 위치를 그대로 둔다
+    if (view === 'main' && narrowCalendar.matches) {
+      // 좁은 화면: 보기 창을 닫았을 때는 보던 자리에 머물고, 그 밖에는 방금 저장한 날짜나 오늘이 있는 달로 간다
+      if (hadViewer && !flashed) return;
+      window.scrollTo(0, 0);
+      scrollToMonth(flashed || todayKey());
+    } else {
+      window.scrollTo(0, 0);
+    }
   }
   window.addEventListener('hashchange', route);
 
