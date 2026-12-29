@@ -2,8 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=1020">
-<title>프로젝트 플래너</title>
+<meta name="viewport" content="width=1200">
+<title>나의 다이어리</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
@@ -35,6 +35,8 @@
   <symbol id="i-chart" viewBox="0 0 28 28"><rect x="4" y="14" width="5" height="10.500" rx="1" fill="#f8afbd" stroke="#e9819a"/><rect x="11.500" y="7" width="5" height="17.500" rx="1" fill="#b7a3de" stroke="#8d76c2"/><rect x="19" y="11" width="5" height="13.500" rx="1" fill="#aab9e3" stroke="#7f90c4"/><path d="M2.500 25h23" stroke="#6b5560" stroke-width="1.500" stroke-linecap="round"/></symbol>
   <symbol id="i-warn" viewBox="0 0 28 28"><path d="M14 3.500 26 24.500H2z" fill="#fbdc98" stroke="#c9973a" stroke-width="1.600" stroke-linejoin="round"/><path d="M14 11v7" stroke="#6b5560" stroke-width="2.300" stroke-linecap="round"/><circle cx="14" cy="21.300" r="1.300" fill="#6b5560"/></symbol>
   <symbol id="i-bulb" viewBox="0 0 28 28"><path d="M14 4a7.500 7.500 0 0 0-4.700 13.400c.9.700 1.400 1.700 1.400 2.600h6.600c0-.9.5-1.900 1.400-2.600A7.500 7.500 0 0 0 14 4z" fill="#fbdc98" stroke="#c9973a" stroke-width="1.400" stroke-linejoin="round"/><path d="M11.200 22.700h5.600M12 25.200h4" stroke="#6b5560" stroke-width="1.500" stroke-linecap="round"/><path d="M3.500 11.500H2M26 11.500h-1.500M6 4.500 5 3.500M22 4.500l1-1M14 1.500V.8" stroke="#e5b85a" stroke-width="1.400" stroke-linecap="round"/></symbol>
+
+  <symbol id="i-moon" viewBox="0 0 28 28"><path d="M17.5 3.5a11 11 0 1 0 7 16.5A9 9 0 0 1 17.5 3.5z" fill="#fbdc98" stroke="#c9973a" stroke-width="1.4" stroke-linejoin="round"/><path d="M22 5.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" fill="#fbe3a1" stroke="#e2b95a" stroke-width=".8" stroke-linejoin="round"/></symbol>
 
   <!-- 일러스트 -->
   <symbol id="i-branch" viewBox="0 0 60 100">
@@ -116,7 +118,32 @@
   </symbol>
 </svg>
 
-<!-- ===== 도구 모음 (화면 전용) ===== -->
+<!-- ===== 화면 이동 (모든 화면 공통) ===== -->
+<nav class="topnav no-print" aria-label="화면 이동">
+  <a href="#main" class="nav-home" data-nav="main">← 메인 달력</a>
+  <span class="nav-space"></span>
+  <a href="#project" class="nav-btn" data-nav="project">프로젝트</a>
+  <a href="#study" class="nav-btn" data-nav="study">공부일기</a>
+</nav>
+
+<!-- ===== 메인 화면: 연간 달력 ===== -->
+<section class="view-main" data-view-panel="main">
+  <header class="year-head">
+    <button type="button" id="yearPrev" class="no-print" aria-label="이전 해">◀</button>
+    <h1 id="yearBig"></h1>
+    <button type="button" id="yearNext" class="no-print" aria-label="다음 해">▶</button>
+  </header>
+  <div class="sheet">
+    <h2 class="year-title" id="yearTitle"></h2>
+    <div class="year-legend" id="yearLegend"></div>
+    <div class="ygrid" id="yearGrid"></div>
+  </div>
+</section>
+
+<!-- ===== 프로젝트 화면 ===== -->
+<div data-view-panel="project" hidden>
+
+<!-- 도구 모음 (화면 전용) -->
 <div class="toolbar no-print">
   <label for="projectSelect">내 프로젝트</label>
   <select id="projectSelect" title="프로젝트 선택"></select>
@@ -270,6 +297,76 @@
     </div>
   </footer>
 </main>
+
+</div>
+
+<!-- ===== 공부일기 화면 ===== -->
+<section class="view-study" data-view-panel="study" hidden>
+  <div class="study-wrap">
+    <article class="study-card">
+      <span class="tape tape--purple"></span>
+      <svg class="deco clip"><use href="#i-clip"/></svg>
+      <h1>공부일기 <svg class="heart heart--pink"><use href="#i-heart"/></svg></h1>
+      <p class="study-mode" id="studyMode"></p>
+
+      <div class="study-date">
+        <span class="study-label"><svg class="ic"><use href="#i-cal"/></svg>날짜</span>
+        <span class="date" id="studyDate">
+          <input id="studyY" inputmode="numeric" maxlength="4" placeholder="년" aria-label="년"><i>/</i>
+          <input id="studyM" inputmode="numeric" maxlength="2" placeholder="월" aria-label="월"><i>/</i>
+          <input id="studyD" inputmode="numeric" maxlength="2" placeholder="일" aria-label="일">
+        </span>
+        <span class="study-dow" id="studyDow"></span>
+      </div>
+
+      <label class="study-label" for="studyContent"><svg class="ic"><use href="#i-clipboard"/></svg>공부내용</label>
+      <textarea id="studyContent" class="lined" rows="8" placeholder="오늘 공부한 내용을 적어 보세요."></textarea>
+
+      <label class="study-label" for="studyNight"><svg class="ic"><use href="#i-moon"/></svg>미라클나이트</label>
+      <textarea id="studyNight" class="lined" rows="5" placeholder="잠들기 전 나를 위한 시간을 적어 보세요."></textarea>
+
+      <p class="study-msg" id="studyMsg" role="status"></p>
+      <div class="study-actions">
+        <button type="button" class="btn btn--save" id="studySave">저장</button>
+        <button type="button" class="btn btn--edit" id="studyEdit">수정</button>
+        <button type="button" class="btn btn--del" id="studyDelete">삭제</button>
+      </div>
+      <svg class="deco mugplant"><use href="#i-mugplant"/></svg>
+    </article>
+
+    <aside class="study-side">
+      <div class="study-side-head">
+        <h2>저장된 공부일기</h2>
+        <button type="button" id="studyNew">＋ 새로 쓰기</button>
+      </div>
+      <ul id="studyList"></ul>
+    </aside>
+  </div>
+  <p class="blank-hint">빈 곳을 누르면 메인 달력으로 돌아갑니다</p>
+</section>
+
+<!-- ===== 공부일기 보기 (메인 달력 위에 뜨는 창) ===== -->
+<div class="viewer no-print" id="viewer" hidden>
+  <article class="viewer-card" role="dialog" aria-modal="true" aria-labelledby="viewerTitle">
+    <span class="tape tape--pink"></span>
+    <p class="viewer-kicker">공부일기 <svg class="heart heart--pink"><use href="#i-heart"/></svg></p>
+    <h2 id="viewerTitle"></h2>
+    <section>
+      <h3><svg class="ic"><use href="#i-clipboard"/></svg>공부내용</h3>
+      <p class="viewer-text" id="viewerContent"></p>
+    </section>
+    <section>
+      <h3><svg class="ic"><use href="#i-moon"/></svg>미라클나이트</h3>
+      <p class="viewer-text" id="viewerNight"></p>
+    </section>
+    <div class="viewer-actions">
+      <button type="button" class="btn btn--edit" id="viewerEdit">수정</button>
+      <button type="button" class="btn btn--del" id="viewerDelete">삭제</button>
+      <button type="button" class="btn" id="viewerClose">닫기</button>
+    </div>
+  </article>
+  <p class="blank-hint">빈 곳을 누르면 메인 달력으로 돌아갑니다</p>
+</div>
 
 <script src="app.js"></script>
 </body>
