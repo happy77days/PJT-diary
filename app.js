@@ -23,13 +23,15 @@
 
   function blankStore() {
     const id = newId();
-    return { current: id, projects: { [id]: { created: Date.now(), data: {} } }, study: {} };
+    return { current: id, projects: { [id]: { created: Date.now(), data: {} } }, study: {}, events: {} };
   }
 
-  // 공부일기 칸이 없는 예전 저장본이나 백업도 그대로 쓸 수 있게 빠진 부분을 채운다
+  // 공부일기·이벤트 칸이 없는 예전 저장본이나 백업도 그대로 쓸 수 있게 빠진 부분을 채운다
   function normalize(s) {
     if (!s.projects[s.current]) s.current = Object.keys(s.projects)[0];
-    if (!s.study || typeof s.study !== 'object' || Array.isArray(s.study)) s.study = {};
+    for (const k of ['study', 'events']) {
+      if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {};
+    }
     return s;
   }
 
@@ -365,10 +367,11 @@
       return;
     }
     const n = Object.keys(parsed.projects).length;
-    if (!confirm(`백업 파일의 프로젝트 ${n}개와 공부일기로 현재 내용을 모두 바꿉니다. 계속할까요?`)) return;
+    if (!confirm(`백업 파일의 프로젝트 ${n}개와 공부일기·이벤트로 현재 내용을 모두 바꿉니다. 계속할까요?`)) return;
     store = normalize(parsed);
     viewYear = initialYear();
     startNewStudy();
+    startNewEvent();
     renderAll();
     flush();
   });
@@ -400,7 +403,8 @@
   /* ========== 메인 화면: 연간 달력 ========== */
   const initialYear = () => (Number.isInteger(store.year) ? store.year : Math.max(new Date().getFullYear(), 2027));
   let viewYear = initialYear();
-  let flashKey = null; // 방금 저장한 공부일기 칸을 잠깐 강조
+  let flashKey = null;  // 방금 저장한 날짜의 칸을 잠깐 강조
+  let flashKind = null; // 'study' 또는 'event'
 
   // 시작일·마감일이 적힌 프로젝트를 달력에 칠할 기간으로 바꾼다
   function projectRanges() {
@@ -422,11 +426,9 @@
     const y = viewYear;
     const ranges = projectRanges();
     const today = todayKey();
+    const events = eventsByDate();
 
     $('#yearBig').textContent = y;
-    $('#yearTitle').innerHTML = [...`${y} 연간 플래너`]
-      .map((ch, i) => (ch === ' ' ? ' ' : `<span class="t${i % 5}">${ch}</span>`)).join('');
-
     let html = '';
     for (let m = 1; m <= 12; m++) {
       const days = new Date(y, m, 0).getDate();
@@ -440,7 +442,7 @@
         const here = ranges.filter(r => r.from <= key && key <= r.to);
         const cls = ['yc', `m-${m}`];
         if (key === today) cls.push('today');
-        if (key === flashKey) cls.push('flash');
+        if (key === flashKey) cls.push(`flash-${flashKind}`);
 
         let inner = '';
         if (here.length) {
@@ -457,6 +459,12 @@
           if (lead) cls.push('lead');
         }
         inner += `<span class="d">${d} <i>${WEEKDAYS[dow]}</i></span>`;
+        const evs = events[key];
+        if (evs) {
+          cls.push('has-ev');
+          const label = evs.length === 1 ? evs[0].title : `이벤트 ${evs.length}`;
+          inner += `<button type="button" class="event-chip" data-events="${key}" title="${esc(evs.map(ev => ev.title).join(', '))}">${esc(label)}</button>`;
+        }
         if (store.study[key]) {
           inner += `<button type="button" class="study-chip" data-study="${key}" title="${formatLong(key)} 공부일기 보기">공부<br>일기</button>`;
         }
@@ -466,12 +474,6 @@
     }
     $('#yearGrid').innerHTML = html;
     flashKey = null;
-
-    $('#yearLegend').innerHTML = ranges.length
-      ? ranges.map(r =>
-        `<a class="lg" href="#project/${esc(r.id)}" title="프로젝트 열기">${esc(r.name)}` +
-        `<small>${formatShort(r.from)}${r.to !== r.from ? ` ~ ${formatShort(r.to)}` : ''}</small></a>`).join('')
-      : '<span class="lg-empty">프로젝트 화면에서 시작일과 마감일을 적으면 그 기간만큼 달력 칸에 그 달의 색이 채워집니다.</span>';
   }
 
   function changeYear(step) {
@@ -483,17 +485,21 @@
   $('#yearPrev').addEventListener('click', () => changeYear(-1));
   $('#yearNext').addEventListener('click', () => changeYear(1));
 
-  // 달력 칸: '공부일기'를 누르면 내용 보기, 색이 채워진 칸을 누르면 그 프로젝트 열기
+  // 달력 칸: '공부일기'나 이벤트 제목을 누르면 내용 보기, 색이 채워진 칸을 누르면 그 프로젝트 열기
   $('#yearGrid').addEventListener('click', e => {
     const chip = e.target.closest('.study-chip');
     if (chip) { location.hash = `#view/${chip.dataset.study}`; return; }
+    const evChip = e.target.closest('.event-chip');
+    if (evChip) { location.hash = `#events/${evChip.dataset.events}`; return; }
     const fillEl = e.target.closest('.fill') || $('.fill', e.target.closest('.yc') || document.createElement('div'));
     if (fillEl) location.hash = `#project/${fillEl.dataset.pid}`;
   });
 
   /* ========== 공부일기 보기 창 ========== */
   const viewer = $('#viewer');
+  const eventViewer = $('#eventViewer');
   let viewerKey = null;
+  let eventViewerDate = null;
 
   function openViewer(key) {
     const entry = store.study[key];
@@ -507,6 +513,8 @@
   function closeViewer() {
     viewer.hidden = true;
     viewerKey = null;
+    eventViewer.hidden = true;
+    eventViewerDate = null;
   }
 
   $('#viewerClose').addEventListener('click', () => { location.hash = '#main'; });
@@ -529,10 +537,11 @@
     });
   }
   backOnBlankClick(viewer);
-  backOnBlankClick($('.view-study'));
+  backOnBlankClick(eventViewer);
+  $$('.view-study').forEach(backOnBlankClick); // 공부일기·이벤트 쓰기 화면
 
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && !viewer.hidden) location.hash = '#main';
+    if (e.key === 'Escape' && (!viewer.hidden || !eventViewer.hidden)) location.hash = '#main';
   });
 
   /* ========== 공부일기 쓰기 화면 ========== */
@@ -614,6 +623,7 @@
       viewYear = keyParts(key).y;
       store.year = viewYear;
       flashKey = key;
+      flashKind = 'study';
     }
     flush();
     startNewStudy();
@@ -671,16 +681,180 @@
     refreshStudyUI();
   });
 
-  /* ========== 화면 전환 (주소 뒤의 #main, #project, #study) ========== */
+  /* ========== 이벤트 ========== */
+  const ef = { y: $('#eventY'), m: $('#eventM'), d: $('#eventD'), title: $('#eventTitle'), content: $('#eventContent') };
+  const eventMsgEl = $('#eventMsg');
+  let editingEvent = null; // 수정 중인 이벤트의 id. 새로 쓰는 중이면 null
+
+  // 날짜별 이벤트 목록 (하루에 여러 개 등록할 수 있다)
+  function eventsByDate() {
+    const map = {};
+    for (const [id, ev] of Object.entries(store.events)) {
+      if (!ev || !isDateKey(ev.date)) continue;
+      (map[ev.date] = map[ev.date] || []).push({ id, title: String(ev.title || ''), content: String(ev.content || ''), created: ev.created || 0 });
+    }
+    for (const list of Object.values(map)) list.sort((a, b) => a.created - b.created);
+    return map;
+  }
+
+  const eventFormKey = () => { const p = parseDate(ef.y.value, ef.m.value, ef.d.value); return p ? p.key : null; };
+
+  function eventMsg(text, isError = false) {
+    eventMsgEl.textContent = text || '';
+    eventMsgEl.classList.toggle('error', isError);
+  }
+
+  function setEventForm(key, ev) {
+    const p = key ? keyParts(key) : { y: '', m: '', d: '' };
+    ef.y.value = p.y;
+    ef.m.value = p.m;
+    ef.d.value = p.d;
+    ef.title.value = ev ? ev.title || '' : '';
+    ef.content.value = ev ? ev.content || '' : '';
+  }
+
+  function refreshEventUI() {
+    const key = eventFormKey();
+    const editing = !!editingEvent;
+    $('#eventMode').textContent = editing ? '등록된 이벤트를 수정하는 중' : '새 이벤트';
+    $('#eventDow').textContent = key ? `(${weekdayOf(key)}요일)` : '';
+    $('#eventSave').disabled = editing;
+    $('#eventEdit').disabled = !editing;
+    $('#eventDelete').disabled = !editing;
+
+    const all = Object.entries(eventsByDate())
+      .sort((a, b) => (a[0] < b[0] ? 1 : -1))
+      .flatMap(([date, list]) => list.map(ev => ({ date, ...ev })));
+    $('#eventList').innerHTML = all.length
+      ? all.map(ev => `<li><button type="button" data-load="${esc(ev.id)}"${ev.id === editingEvent ? ' aria-current="true"' : ''}>` +
+        `<b>${formatShort(ev.date)} (${weekdayOf(ev.date)})</b><span>${esc(ev.title)}</span></button></li>`).join('')
+      : '<li class="empty">아직 등록된 이벤트가 없습니다.</li>';
+  }
+
+  function startNewEvent(key) {
+    editingEvent = null;
+    setEventForm(key || todayKey(), null);
+    eventMsg('');
+    refreshEventUI();
+  }
+
+  function loadEvent(id) {
+    editingEvent = id;
+    setEventForm(store.events[id].date, store.events[id]);
+    eventMsg('');
+    refreshEventUI();
+  }
+
+  // 화면에 적은 값을 확인한다. 문제가 있으면 안내를 띄우고 null
+  function readEventForm() {
+    const key = eventFormKey();
+    if (!key) {
+      eventMsg('날짜(년 / 월 / 일)를 올바르게 적어 주세요.', true);
+      ef.y.focus();
+      return null;
+    }
+    const title = ef.title.value.trim();
+    if (!title) {
+      eventMsg('이벤트 제목을 적어 주세요.', true);
+      ef.title.focus();
+      return null;
+    }
+    return { date: key, title, content: ef.content.value.trim() };
+  }
+
+  // 저장·수정·삭제 뒤: 그 날짜가 있는 해의 메인 달력으로 돌아간다
+  function finishEvent(key) {
+    if (key) {
+      viewYear = keyParts(key).y;
+      store.year = viewYear;
+      flashKey = key;
+      flashKind = 'event';
+    }
+    flush();
+    startNewEvent();
+    location.hash = '#main';
+  }
+
+  $('#eventSave').addEventListener('click', () => {
+    const r = readEventForm();
+    if (!r) return;
+    store.events[newId()] = { ...r, created: Date.now(), updated: Date.now() };
+    finishEvent(r.date);
+  });
+
+  $('#eventEdit').addEventListener('click', () => {
+    if (!editingEvent || !store.events[editingEvent]) return;
+    const r = readEventForm();
+    if (!r) return;
+    store.events[editingEvent] = { ...r, created: store.events[editingEvent].created || Date.now(), updated: Date.now() };
+    finishEvent(r.date);
+  });
+
+  const confirmEventDelete = ev => confirm(`"${ev.title}" 이벤트를 삭제할까요?\n삭제하면 되돌릴 수 없습니다.`);
+
+  $('#eventDelete').addEventListener('click', () => {
+    if (!editingEvent || !store.events[editingEvent] || !confirmEventDelete(store.events[editingEvent])) return;
+    delete store.events[editingEvent];
+    finishEvent(null);
+  });
+
+  $('#eventNew').addEventListener('click', () => { startNewEvent(); ef.title.focus(); });
+
+  $('#eventList').addEventListener('click', e => {
+    const btn = e.target.closest('[data-load]');
+    if (btn && store.events[btn.dataset.load]) { loadEvent(btn.dataset.load); window.scrollTo({ top: 0 }); }
+  });
+
+  $('#eventDate').addEventListener('input', e => {
+    e.target.value = e.target.value.replace(/\D/g, '');
+    eventMsg('');
+    refreshEventUI();
+  });
+
+  /* ---------- 이벤트 보기 창 (그 날짜의 이벤트를 모두 보여 준다) ---------- */
+  function openEventViewer(key) {
+    const list = eventsByDate()[key] || [];
+    eventViewerDate = key;
+    $('#eventViewerTitle').textContent = formatLong(key);
+    $('#eventViewerList').innerHTML = list.map(ev => `
+      <section class="ev-item">
+        <h3><svg class="ic"><use href="#i-flag"/></svg>${esc(ev.title)}</h3>
+        <p class="viewer-text">${esc(ev.content || '(적은 내용이 없습니다)')}</p>
+        <div class="ev-actions">
+          <button type="button" class="btn btn--sm btn--edit" data-ev-edit="${esc(ev.id)}">수정</button>
+          <button type="button" class="btn btn--sm btn--del" data-ev-del="${esc(ev.id)}">삭제</button>
+        </div>
+      </section>`).join('');
+    eventViewer.hidden = false;
+    $('#eventViewerClose').focus();
+  }
+
+  $('#eventViewerClose').addEventListener('click', () => { location.hash = '#main'; });
+
+  $('#eventViewerList').addEventListener('click', e => {
+    const edit = e.target.closest('[data-ev-edit]');
+    if (edit) { location.hash = `#event/${edit.dataset.evEdit}`; return; }
+    const del = e.target.closest('[data-ev-del]');
+    if (!del || !store.events[del.dataset.evDel] || !confirmEventDelete(store.events[del.dataset.evDel])) return;
+    const date = eventViewerDate;
+    if (editingEvent === del.dataset.evDel) startNewEvent();
+    delete store.events[del.dataset.evDel];
+    flush();
+    if ((eventsByDate()[date] || []).length) { renderYear(); openEventViewer(date); } // 같은 날 다른 이벤트가 남아 있으면 창을 유지
+    else location.hash = '#main';
+  });
+
+  /* ========== 화면 전환 (주소 뒤의 #main, #project, #study, #event) ========== */
   function updateTitle() {
     const view = document.body.dataset.view;
     document.title = view === 'project' ? `${(data.name || '').trim() || '프로젝트'} · 프로젝트 플래너`
-      : view === 'study' ? '공부일기 · 나의 다이어리' : `${viewYear} 연간 플래너 · 나의 다이어리`;
+      : view === 'study' ? '공부일기 · 나의 다이어리'
+        : view === 'event' ? '이벤트 · 나의 다이어리' : `${viewYear} 연간 달력 · 나의 다이어리`;
   }
 
   function route() {
     const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
-    const view = name === 'project' || name === 'study' ? name : 'main';
+    const view = ['project', 'study', 'event'].includes(name) ? name : 'main';
 
     if (saveTimer) flush(); // 프로젝트에서 방금 고친 날짜가 달력에 바로 반영되도록
     closeViewer();
@@ -693,8 +867,11 @@
 
     if (view === 'main') {
       renderYear();
-      if (name === 'view') {
+      if (name === 'view') { // 공부일기 보기 창
         if (store.study[arg]) openViewer(arg);
+        else location.replace('#main');
+      } else if (name === 'events') { // 이벤트 보기 창
+        if (isDateKey(arg) && eventsByDate()[arg]) openEventViewer(arg);
         else location.replace('#main');
       }
     } else if (view === 'project') {
@@ -703,18 +880,27 @@
         location.replace('#project');
         return;
       }
-    } else if (arg) { // 공부일기: 보기 창의 '수정'에서 넘어온 날짜
-      if (store.study[arg]) loadStudy(arg);
-      else if (isDateKey(arg)) startNewStudy(arg);
-      location.replace('#study');
-      return;
-    } else {
+    } else if (view === 'study') {
+      if (arg) { // 보기 창의 '수정'에서 넘어온 날짜
+        if (store.study[arg]) loadStudy(arg);
+        else if (isDateKey(arg)) startNewStudy(arg);
+        location.replace('#study');
+        return;
+      }
       if (editingKey && !store.study[editingKey]) startNewStudy();
       else refreshStudyUI();
+    } else {
+      if (arg) { // 보기 창의 '수정'에서 넘어온 이벤트
+        if (store.events[arg]) loadEvent(arg);
+        location.replace('#event');
+        return;
+      }
+      if (editingEvent && !store.events[editingEvent]) startNewEvent();
+      else refreshEventUI();
     }
 
     updateTitle();
-    if (name !== 'view') window.scrollTo(0, 0);
+    if (name !== 'view' && name !== 'events') window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', route);
 
@@ -722,5 +908,6 @@
   buildStatic();
   renderAll();
   startNewStudy();
+  startNewEvent();
   route();
 })();
