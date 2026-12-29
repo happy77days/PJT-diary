@@ -865,6 +865,29 @@ body[data-view="main"] .topnav a { height: 30px; padding: 0 16px; font-size: 15p
   overflow-wrap: anywhere;
 }
 .viewer-actions { display: flex; justify-content: center; gap: 12px; margin-top: 22px; }
+/* ===== 클라우드 동기화 ===== */
+.cloud-pill {
+  position: fixed;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  height: 32px;
+  padding: 0 14px;
+  border: 1.5px solid var(--nav-pink);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .96);
+  box-shadow: 0 2px 8px rgba(107, 85, 96, .16);
+  font-size: 14px;
+}
+.cloud-pill:hover { background: var(--nav-pink-l); }
+.cloud-pill[data-state="ok"] { border-color: var(--green-d); }
+.cloud-pill[data-state="error"] { border-color: var(--pink-d); color: #c9485f; }
+.cloud-card { width: min(420px, 100%); }
+.cloud-note { margin-top: 8px; text-align: center; font-size: 15px; line-height: 1.5; color: var(--ink-soft); }
+.cloud-note b { font-weight: 400; color: var(--ink); overflow-wrap: anywhere; }
+.cloud-card input.line { display: block; height: 38px; margin-top: 4px; font-size: 17px; }
+.cloud-card .btn { min-width: 0; padding: 0 16px; font-size: 16px; letter-spacing: 0; white-space: nowrap; }
+
 .ev-item { margin-top: 16px; padding-top: 4px; }
 .ev-item + .ev-item { border-top: 1.5px dashed var(--line); }
 .ev-item h3 { margin-top: 12px; }

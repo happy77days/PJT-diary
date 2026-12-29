@@ -52,6 +52,7 @@
   let store = load();
   let data = store.projects[store.current].data;
   let saveTimer = null;
+  let onLocalChange = () => {}; // 이 기기에 저장할 때마다 부른다(클라우드 동기화가 켜져 있으면 올릴 준비를 한다)
 
   const saveState = $('#saveState');
 
@@ -62,6 +63,7 @@
       localStorage.setItem(KEY, JSON.stringify(store));
       saveState.textContent = '자동 저장됨 ✓';
       saveState.classList.remove('error');
+      onLocalChange();
     } catch (e) {
       saveState.textContent = '저장 실패 — 백업 저장을 이용하세요';
       saveState.classList.add('error');
@@ -1024,10 +1026,253 @@
   }
   window.addEventListener('hashchange', route);
 
+  /* ========== 클라우드 동기화 (Supabase) ==========
+     config.js에 주소와 키가 있으면 켜진다. 다이어리 전체를 계정마다 한 줄(diaries.data)로 저장한다.
+     · 이 기기에서 고치면 잠시 뒤 클라우드에 올린다.
+     · 화면을 다시 열거나 인터넷이 다시 연결되면 클라우드의 새 내용을 받아 온다.
+     · 양쪽이 모두 바뀌었으면 항목별로 합친다(같은 항목은 이 기기 것을 남긴다). */
+  const CLOUD_META = 'pjt-diary:cloud'; // { uid, syncedAt: 마지막으로 맞춘 클라우드 판, dirty: 아직 못 올린 변경이 있음 }
+  const CLOUD_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+  const cloudCfg = window.PJT_CLOUD || {};
+  const cloudOn = !!(cloudCfg.url && cloudCfg.key);
+  const pill = $('#cloudPill');
+  const cloudDialog = $('#cloudDialog');
+  let sb = null;          // Supabase 클라이언트
+  let cloudUser = null;   // 로그인한 사용자
+  let pushTimer = null;
+  let syncing = false;
+  let syncAgain = false;
+  let changeSeq = 0;      // 이 기기에서 저장한 횟수: 올리는 도중에 또 고쳤는지 알아낸다
+  let lastSyncAt = 0;
+  let starting = false;
+
+  const readMeta = () => { try { return JSON.parse(localStorage.getItem(CLOUD_META)) || {}; } catch (e) { return {}; } };
+  const writeMeta = m => { try { localStorage.setItem(CLOUD_META, JSON.stringify(m)); } catch (e) { /* 저장 공간 문제는 flush가 알린다 */ } };
+
+  const isEmptyProject = p => !p || !p.data || Object.keys(p.data).length === 0;
+  const isEmptyStore = s => Object.values(s.projects).every(isEmptyProject) &&
+    Object.keys(s.study).length === 0 && Object.keys(s.events).length === 0;
+
+  // 두 저장본을 항목별로 합친다. 같은 항목이 양쪽에 있으면 mine 것을 남기고, 이벤트는 더 나중에 고친 것을 남긴다
+  function mergeStores(mine, theirs) {
+    const out = { current: mine.current, projects: {}, study: { ...theirs.study, ...mine.study }, events: { ...theirs.events } };
+    if (Number.isInteger(mine.year)) out.year = mine.year;
+    for (const [id, ev] of Object.entries(mine.events)) {
+      const other = theirs.events[id];
+      if (!other || (ev.updated || 0) >= (other.updated || 0)) out.events[id] = ev;
+    }
+    for (const side of [theirs, mine]) {
+      for (const [id, p] of Object.entries(side.projects)) if (!isEmptyProject(p)) out.projects[id] = p;
+    }
+    if (!Object.keys(out.projects).length) out.projects[mine.current] = mine.projects[mine.current];
+    return normalize(out);
+  }
+
+  // 클라우드에서 받은(또는 합친) 내용으로 이 기기의 내용을 바꾸고 화면을 다시 그린다
+  function adoptStore(next, keepYear = true) {
+    const cur = store.current;
+    store = normalize(next);
+    if (store.projects[cur]) store.current = cur;
+    if (keepYear) store.year = viewYear; // 보고 있던 해는 그대로
+    else viewYear = initialYear();       // 빈 기기에서 처음 받을 때는 클라우드에 저장된 해를 따른다
+    try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* 다음 저장 때 다시 시도 */ }
+    renderAll();
+    route();
+  }
+
+  function setPill(text, state) {
+    pill.textContent = `☁ ${text}`;
+    pill.dataset.state = state || '';
+  }
+
+  function schedulePush() {
+    if (!cloudUser) return;
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(cloudSync, 2000);
+  }
+
+  async function cloudSync() {
+    if (!sb || !cloudUser) return;
+    if (syncing) { syncAgain = true; return; }
+    syncing = true;
+    syncAgain = false;
+    clearTimeout(pushTimer);
+    setPill('동기화 중…', 'busy');
+    const uid = cloudUser.id;
+    try {
+      const { data: row, error } = await sb.from('diaries').select('data, updated_at').eq('user_id', uid).maybeSingle();
+      if (error) throw error;
+      if (saveTimer) flush(); // 받아 오는 사이에 고친 내용을 먼저 이 기기에 저장한다
+      const meta = readMeta();
+      const linked = meta.uid === uid;
+      const remote = row && isValidStore(row.data) ? normalize(row.data) : null;
+      let push = false;
+      if (!remote) {
+        push = true;                                   // 클라우드가 비어 있다: 이 기기 내용을 올린다
+      } else if (!linked) {                            // 이 기기에서 이 계정으로 처음 맞춘다
+        if (isEmptyStore(store)) adoptStore(remote, false);
+        else { adoptStore(mergeStores(store, remote)); push = true; }
+      } else if (row.updated_at !== meta.syncedAt) {   // 다른 기기에서 고쳤다
+        if (meta.dirty) { adoptStore(mergeStores(store, remote)); push = true; }
+        else adoptStore(remote);
+      } else if (meta.dirty) {
+        push = true;
+      }
+
+      let syncedAt = row ? row.updated_at : null;
+      let dirty = false;
+      if (push) {
+        const seq = changeSeq;
+        const { data: saved, error: err } = await sb.from('diaries')
+          .upsert({ user_id: uid, data: JSON.parse(JSON.stringify(store)), updated_at: new Date().toISOString() })
+          .select('updated_at').single();
+        if (err) throw err;
+        syncedAt = saved.updated_at;
+        dirty = changeSeq !== seq; // 올리는 동안 또 고쳤으면 다시 올린다
+      }
+      writeMeta({ uid, syncedAt, dirty });
+      if (!dirty) clearTimeout(pushTimer);
+      lastSyncAt = Date.now();
+      setPill('동기화됨', 'ok');
+      if (dirty) syncAgain = true;
+    } catch (e) {
+      setPill(navigator.onLine === false ? '오프라인' : '동기화 실패', 'error');
+      $('#cloudInfo').textContent = navigator.onLine === false
+        ? '인터넷에 연결되면 자동으로 다시 맞춥니다.'
+        : `동기화하지 못했습니다. (${e && e.message ? e.message : '알 수 없는 오류'})`;
+    } finally {
+      syncing = false;
+      renderCloudDialog();
+      if (syncAgain) schedulePush();
+    }
+  }
+
+  function setCloudUser(user) {
+    const same = (user && user.id) === (cloudUser && cloudUser.id);
+    cloudUser = user;
+    if (!user) {
+      clearTimeout(pushTimer);
+      setPill('로그인', '');
+      renderCloudDialog();
+      return;
+    }
+    renderCloudDialog();
+    if (!same) cloudSync();
+  }
+
+  const loadScript = src => new Promise((resolve, reject) => {
+    const el = document.createElement('script');
+    el.src = src;
+    el.onload = resolve;
+    el.onerror = () => { el.remove(); reject(new Error('load')); };
+    document.head.appendChild(el);
+  });
+
+  async function cloudStart() {
+    if (!cloudOn || sb || starting) return;
+    starting = true;
+    pill.hidden = false;
+    setPill('연결 중…', 'busy');
+    try {
+      if (!window.supabase) await loadScript(CLOUD_LIB);
+      sb = window.supabase.createClient(cloudCfg.url, cloudCfg.key);
+      // 저장된 로그인이 있으면 곧바로 불린다. 이 안에서 바로 다른 요청을 하면 멈출 수 있어 한 박자 뒤에 처리한다
+      sb.auth.onAuthStateChange((event, session) => { setTimeout(() => setCloudUser(session ? session.user : null), 0); });
+    } catch (e) {
+      sb = null;
+      setPill('연결 실패', 'error'); // 인터넷이 다시 연결되면 cloudWake가 다시 시도한다
+    } finally {
+      starting = false;
+    }
+  }
+
+  // 화면을 다시 보거나 인터넷이 돌아왔을 때: 다른 기기에서 고친 내용을 받아 온다
+  function cloudWake() {
+    if (!cloudOn) return;
+    if (!sb) { cloudStart(); return; }
+    if (cloudUser && (readMeta().dirty || Date.now() - lastSyncAt > 10000)) cloudSync();
+  }
+
+  function renderCloudDialog() {
+    $('#cloudLogin').hidden = !!cloudUser;
+    $('#cloudAccount').hidden = !cloudUser;
+    if (!cloudUser) return;
+    $('#cloudUser').textContent = cloudUser.email || '';
+    if (pill.dataset.state === 'ok' && lastSyncAt) {
+      const t = new Date(lastSyncAt);
+      $('#cloudInfo').textContent = `마지막 동기화 ${pad(t.getHours())}:${pad(t.getMinutes())}`;
+    } else if (pill.dataset.state === 'busy') {
+      $('#cloudInfo').textContent = '동기화 중…';
+    }
+  }
+
+  function openCloudDialog() {
+    $('#cloudMsg').textContent = sb ? '' : '서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.';
+    $('#cloudMsg').classList.toggle('error', !sb);
+    renderCloudDialog();
+    cloudDialog.hidden = false;
+    (cloudUser ? $('#cloudSyncNow') : $('#cloudEmail')).focus();
+  }
+  const closeCloudDialog = () => { cloudDialog.hidden = true; };
+
+  if (cloudOn) {
+    onLocalChange = () => {
+      changeSeq++;
+      const meta = readMeta();
+      if (!meta.dirty) writeMeta({ ...meta, dirty: true });
+      schedulePush();
+    };
+
+    pill.addEventListener('click', openCloudDialog);
+    cloudDialog.addEventListener('click', e => {
+      if (e.target === cloudDialog || e.target.closest('[data-cloud-close]')) closeCloudDialog();
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !cloudDialog.hidden) closeCloudDialog(); });
+
+    $('#cloudLogin').addEventListener('submit', async e => {
+      e.preventDefault();
+      const msg = $('#cloudMsg');
+      if (!sb) { cloudStart(); openCloudDialog(); return; }
+      msg.classList.remove('error');
+      msg.textContent = '로그인 중…';
+      $('#cloudSubmit').disabled = true;
+      try {
+        const { error } = await sb.auth.signInWithPassword({ email: $('#cloudEmail').value.trim(), password: $('#cloudPass').value });
+        if (error) throw error;
+        $('#cloudPass').value = '';
+        msg.textContent = '';
+        closeCloudDialog();
+      } catch (err) {
+        msg.classList.add('error');
+        msg.textContent = /invalid login credentials/i.test(err.message || '')
+          ? '이메일 또는 비밀번호가 맞지 않습니다.'
+          : `로그인하지 못했습니다. (${err.message || '알 수 없는 오류'})`;
+      } finally {
+        $('#cloudSubmit').disabled = false;
+      }
+    });
+
+    $('#cloudSyncNow').addEventListener('click', cloudSync);
+    $('#cloudSignOut').addEventListener('click', async () => {
+      if (!confirm('로그아웃할까요? 이 기기에 저장된 내용은 그대로 남습니다.')) return;
+      if (readMeta().dirty) await cloudSync(); // 아직 못 올린 내용을 먼저 올린다
+      await sb.auth.signOut();
+      closeCloudDialog();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) cloudWake();
+      else if (cloudUser && readMeta().dirty) cloudSync(); // 다른 앱으로 넘어가기 전에 바로 올린다
+    });
+    window.addEventListener('online', cloudWake);
+    window.addEventListener('focus', cloudWake);
+  }
+
   /* ---------- 시작 ---------- */
   buildStatic();
   renderAll();
   startNewStudy();
   startNewEvent();
   route();
+  cloudStart();
 })();

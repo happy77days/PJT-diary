@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
 <!-- style.css·app.js를 고치면 아래 ?v= 값도 함께 바꾼다. 휴대폰 브라우저가 예전 파일을 계속 쓰는 것을 막는다 -->
-<link rel="stylesheet" href="style.css?v=20261229c">
+<link rel="stylesheet" href="style.css?v=20261229d">
 </head>
 <body>
 
@@ -434,6 +434,36 @@
   <p class="blank-hint">빈 곳을 누르면 메인 달력으로 돌아갑니다</p>
 </div>
 
-<script src="app.js?v=20261229c"></script>
+<!-- ===== 클라우드 동기화 (config.js에 Supabase 정보를 넣으면 켜진다) ===== -->
+<button type="button" class="cloud-pill no-print" id="cloudPill" hidden>☁ 로그인</button>
+<div class="viewer no-print" id="cloudDialog" hidden>
+  <article class="viewer-card cloud-card" role="dialog" aria-modal="true" aria-labelledby="cloudTitle">
+    <h2 id="cloudTitle">클라우드 동기화</h2>
+    <form id="cloudLogin">
+      <p class="cloud-note">로그인하면 이 다이어리를 PC와 휴대폰에서 함께 쓸 수 있어요.</p>
+      <label class="study-label" for="cloudEmail">이메일</label>
+      <input id="cloudEmail" class="line" type="email" autocomplete="username" required>
+      <label class="study-label" for="cloudPass">비밀번호</label>
+      <input id="cloudPass" class="line" type="password" autocomplete="current-password" required>
+      <p class="study-msg" id="cloudMsg" role="status"></p>
+      <div class="viewer-actions">
+        <button type="submit" class="btn btn--save" id="cloudSubmit">로그인</button>
+        <button type="button" class="btn" data-cloud-close>닫기</button>
+      </div>
+    </form>
+    <div id="cloudAccount" hidden>
+      <p class="cloud-note"><b id="cloudUser"></b><br>이 계정으로 동기화하고 있어요.</p>
+      <p class="study-msg" id="cloudInfo" role="status"></p>
+      <div class="viewer-actions">
+        <button type="button" class="btn btn--save" id="cloudSyncNow">지금 동기화</button>
+        <button type="button" class="btn" id="cloudSignOut">로그아웃</button>
+        <button type="button" class="btn" data-cloud-close>닫기</button>
+      </div>
+    </div>
+  </article>
+</div>
+
+<script src="config.js?v=20261229d"></script>
+<script src="app.js?v=20261229d"></script>
 </body>
 </html>
