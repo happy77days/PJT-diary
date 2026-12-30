@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
 <!-- style.css·app.js를 고치면 아래 ?v= 값도 함께 바꾼다. 휴대폰 브라우저가 예전 파일을 계속 쓰는 것을 막는다 -->
-<link rel="stylesheet" href="style.css?v=20261229g">
+<link rel="stylesheet" href="style.css?v=20261230a">
 </head>
 <body>
 
@@ -49,29 +49,6 @@
   <symbol id="i-moon" viewBox="0 0 28 28"><path d="M17.5 3.5a11 11 0 1 0 7 16.5A9 9 0 0 1 17.5 3.5z" fill="#fbdc98" stroke="#c9973a" stroke-width="1.4" stroke-linejoin="round"/><path d="M22 5.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" fill="#fbe3a1" stroke="#e2b95a" stroke-width=".8" stroke-linejoin="round"/></symbol>
 
   <!-- 일러스트 -->
-  <symbol id="i-branch" viewBox="0 0 60 100">
-    <path d="M34 98C30 70 30 40 26 8" fill="none" stroke="#7f9a68" stroke-width="2" stroke-linecap="round"/>
-    <g fill="#b3cc98" stroke="#7f9a68" stroke-width="1.300">
-      <ellipse cx="26" cy="12" rx="5" ry="10" transform="rotate(-8 26 12)"/>
-      <ellipse cx="17" cy="30" rx="5.500" ry="12" transform="rotate(-50 17 30)"/>
-      <ellipse cx="39" cy="36" rx="5.500" ry="12" transform="rotate(48 39 36)"/>
-      <ellipse cx="18" cy="53" rx="6" ry="13" transform="rotate(-55 18 53)"/>
-      <ellipse cx="42" cy="60" rx="6" ry="13" transform="rotate(50 42 60)"/>
-      <ellipse cx="21" cy="77" rx="5.500" ry="12" transform="rotate(-58 21 77)"/>
-    </g>
-  </symbol>
-
-  <symbol id="i-pot" viewBox="0 0 80 110">
-    <g fill="#b3cc98" stroke="#7f9a68" stroke-width="1.300" stroke-linejoin="round">
-      <path d="M40 70C28 62 14 50 10 32 26 36 38 52 40 70z"/>
-      <path d="M40 70C50 58 62 46 70 28 54 30 42 48 40 70z"/>
-      <path d="M40 70C30 55 26 35 33 10 44 30 46 52 40 70z"/>
-      <path d="M40 70C44 56 52 44 58 14 40 30 38 54 40 70z" fill="#c3d8aa"/>
-    </g>
-    <path d="M21 70h38l-4 32a5 5 0 0 1-5 4H30a5 5 0 0 1-5-4z" fill="#fffaf5" stroke="#6b5560" stroke-width="1.400" stroke-linejoin="round"/>
-    <rect x="17" y="64" width="46" height="8" rx="3" fill="#fffaf5" stroke="#6b5560" stroke-width="1.400"/>
-    <g fill="#f8afbd"><circle cx="30" cy="82" r="1.700"/><circle cx="40" cy="88" r="1.700"/><circle cx="50" cy="82" r="1.700"/><circle cx="34" cy="97" r="1.700"/><circle cx="46" cy="97" r="1.700"/></g>
-  </symbol>
 
   <symbol id="i-books" viewBox="0 0 134 92">
     <path d="M112 52c0-10 2-17 7-24" fill="none" stroke="#7f9a68" stroke-width="1.600" stroke-linecap="round"/>
@@ -163,10 +140,6 @@
   <button type="button" id="btnNew">＋ 새 프로젝트</button>
   <button type="button" id="btnDelete">삭제</button>
   <span class="tb-sep"></span>
-  <button type="button" id="btnPrint">인쇄 / PDF</button>
-  <button type="button" id="btnExport">백업 저장</button>
-  <button type="button" id="btnImport">백업 불러오기</button>
-  <input type="file" id="importFile" accept="application/json,.json" hidden>
   <span id="saveState" class="save-state">자동 저장됨</span>
 </div>
 
@@ -176,18 +149,6 @@
 
   <!-- ===== 머리말 ===== -->
   <header class="hero">
-    <div class="note-wrap note-wrap--vision">
-      <svg class="deco clip"><use href="#i-clip"/></svg>
-      <span class="tape tape--purple"></span>
-      <div class="note">
-        <h2>프로젝트 비전 <svg class="heart heart--purple"><use href="#i-heart"/></svg></h2>
-        <p>이 프로젝트의 목적은 무엇인가요?</p>
-        <textarea class="lined" data-key="vision" rows="4" aria-label="프로젝트 비전"></textarea>
-        <svg class="heart heart--pink note-heart"><use href="#i-heart"/></svg>
-      </div>
-      <svg class="deco branch"><use href="#i-branch"/></svg>
-    </div>
-
     <div class="title">
       <svg class="deco sparkle s1"><use href="#i-sparkle"/></svg>
       <svg class="deco sparkle s2"><use href="#i-sparkle"/></svg>
@@ -195,19 +156,6 @@
       <svg class="deco heart heart--pink h1"><use href="#i-heart"/></svg>
       <svg class="deco heart heart--pink h2"><use href="#i-heart"/></svg>
       <h1><span class="t-project fluffy">프로젝트</span><span class="t-planner fluffy" data-start="3">플래너</span></h1>
-      <div class="ribbon"><span>계획하고 · 나누고 · 실행하고 · 이뤄내요 <svg class="heart heart--pink"><use href="#i-heart"/></svg></span></div>
-    </div>
-
-    <div class="note-wrap note-wrap--why">
-      <svg class="deco clip"><use href="#i-clip"/></svg>
-      <svg class="deco heart heart--pink clip-heart"><use href="#i-heart"/></svg>
-      <span class="tape tape--orange"></span>
-      <div class="note">
-        <h2>왜 중요한가요 <svg class="heart heart--pink"><use href="#i-heart"/></svg></h2>
-        <p>이 프로젝트는 어떤 변화를<br>만들어 낼까요?</p>
-        <textarea class="lined" data-key="why" rows="3" aria-label="왜 중요한가요"></textarea>
-      </div>
-      <svg class="deco pot"><use href="#i-pot"/></svg>
     </div>
   </header>
 
@@ -453,7 +401,11 @@
       <label class="study-label" for="cloudEmail">이메일</label>
       <input id="cloudEmail" class="line" type="email" autocomplete="username" required>
       <label class="study-label" for="cloudPass">비밀번호</label>
-      <input id="cloudPass" class="line" type="password" autocomplete="current-password" required>
+      <div class="pw-row">
+        <input id="cloudPass" class="line" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+        <button type="button" class="pw-toggle" data-pw-toggle="cloudPass" aria-pressed="false">보기</button>
+      </div>
+      <p class="cloud-caps" hidden>Caps Lock이 켜져 있어요. 대문자로 입력됩니다.</p>
       <p class="study-msg" id="cloudMsg" role="status"></p>
       <div class="viewer-actions">
         <button type="submit" class="btn btn--save" id="cloudSubmit">로그인</button>
@@ -463,16 +415,39 @@
     <div id="cloudAccount" hidden>
       <p class="cloud-note"><b id="cloudUser"></b><br>이 계정으로 동기화하고 있어요.</p>
       <p class="study-msg" id="cloudInfo" role="status"></p>
+      <p class="study-msg" id="cloudNotice" role="status" hidden></p>
       <div class="viewer-actions">
         <button type="button" class="btn btn--save" id="cloudSyncNow">지금 동기화</button>
         <button type="button" class="btn" id="cloudSignOut">로그아웃</button>
         <button type="button" class="btn" data-cloud-close>닫기</button>
       </div>
+      <button type="button" class="cloud-link" id="cloudPwOpen">비밀번호 바꾸기</button>
     </div>
+    <!-- 로그인돼 있는 기기에서 새 비밀번호를 정한다(다른 기기에서 비밀번호가 맞지 않을 때도 이걸로 해결) -->
+    <form id="cloudPwForm" hidden>
+      <p class="cloud-note">새 비밀번호를 정하면 PC와 휴대폰 모두<br>이 비밀번호로 로그인합니다.</p>
+      <input id="cloudPwUser" type="email" autocomplete="username" readonly hidden>
+      <label class="study-label" for="cloudNewPass">새 비밀번호 <small>(6자 이상)</small></label>
+      <div class="pw-row">
+        <input id="cloudNewPass" class="line" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" minlength="6" required>
+        <button type="button" class="pw-toggle" data-pw-toggle="cloudNewPass" aria-pressed="false">보기</button>
+      </div>
+      <label class="study-label" for="cloudNewPass2">한 번 더 입력</label>
+      <div class="pw-row">
+        <input id="cloudNewPass2" class="line" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" minlength="6" required>
+        <button type="button" class="pw-toggle" data-pw-toggle="cloudNewPass2" aria-pressed="false">보기</button>
+      </div>
+      <p class="cloud-caps" hidden>Caps Lock이 켜져 있어요. 대문자로 입력됩니다.</p>
+      <p class="study-msg" id="cloudPwMsg" role="status"></p>
+      <div class="viewer-actions">
+        <button type="submit" class="btn btn--save" id="cloudPwSubmit">바꾸기</button>
+        <button type="button" class="btn" id="cloudPwCancel">취소</button>
+      </div>
+    </form>
   </article>
 </div>
 
-<script src="config.js?v=20261229g"></script>
-<script src="app.js?v=20261229g"></script>
+<script src="config.js?v=20261230a"></script>
+<script src="app.js?v=20261230a"></script>
 </body>
 </html>

@@ -180,45 +180,10 @@ svg.clip { width: 20px; height: 40px; }
 .tape--pink { background: repeating-linear-gradient(90deg, #f8afbd 0 5px, #fcd3da 5px 10px); }
 
 /* ===== 머리말 ===== */
-.hero {
-  display: grid;
-  grid-template-columns: 252px 1fr 240px;
-  gap: 8px;
-  min-height: 262px;
-}
+/* 제목만 가운데에 둔다. 반짝이·하트 장식은 제목 폭을 기준으로 놓인다 */
+.hero { display: flex; justify-content: center; padding: 4px 0 14px; }
 
-.note-wrap { position: relative; align-self: start; }
-.note { position: relative; padding: 30px 16px 16px; }
-.note h2 { font-size: 19px; letter-spacing: 1.5px; text-align: center; }
-.note p { margin: 8px 0 2px; font-size: 14px; white-space: nowrap; }
-
-.note-wrap--vision { margin: 12px 0 0 14px; transform: rotate(-1.6deg); }
-.note-wrap--vision .note {
-  background: #fffaf0;
-  border: 1.5px solid #dccfc4;
-  border-radius: 6px;
-  box-shadow: 3px 4px 0 rgba(107, 85, 96, .08);
-}
-.note-wrap--vision .lined { height: 108px; }
-.note-wrap--vision .clip { left: 10px; top: -14px; z-index: 3; transform: rotate(8deg); }
-.note-wrap--vision .tape { left: 86px; top: -9px; transform: rotate(-3deg); }
-.note-heart { position: absolute; right: 16px; bottom: 12px; width: 20px !important; height: 20px !important; }
-.note-wrap--vision .lined { padding-right: 26px; }
-svg.branch { left: -30px; bottom: -30px; width: 50px; height: 84px; transform: rotate(-6deg); }
-
-.note-wrap--why { margin: 6px 12px 0 0; transform: rotate(2deg); filter: drop-shadow(2px 3px 0 rgba(107, 85, 96, .1)); }
-.note-wrap--why .note {
-  padding-bottom: 30px;
-  background: var(--pink-l);
-  clip-path: polygon(0 0, 100% 0, 100% 94%, 94% 97%, 88% 93.500%, 81% 97%, 74% 94%, 66% 97.500%, 58% 94%, 50% 97%, 42% 93.500%, 34% 97%, 26% 94%, 18% 97.500%, 10% 94%, 4% 97%, 0 94.500%);
-}
-.note-wrap--why .lined { height: 81px; --line: #e7bcc5; padding-right: 44px; }
-.note-wrap--why .clip { left: 14px; top: -14px; z-index: 3; transform: rotate(-10deg); }
-.clip-heart { left: 8px; top: 12px; z-index: 4; width: 22px !important; height: 22px !important; }
-.note-wrap--why .tape { right: -12px; top: 2px; transform: rotate(24deg); }
-svg.pot { right: -22px; bottom: -34px; width: 66px; height: 91px; }
-
-.title { position: relative; text-align: center; padding-top: 2px; }
+.title { position: relative; width: min(430px, 100%); text-align: center; padding-top: 2px; }
 .title h1 { line-height: 1.02; font-weight: 400; }
 /* 제목은 메인 달력의 연도와 같은 몽글몽글한 색 글자(.fluffy)로 그린다 */
 .fluffy { display: inline-flex; justify-content: center; line-height: 1; }
@@ -230,32 +195,6 @@ svg.pot { right: -22px; bottom: -34px; width: 66px; height: 91px; }
 .title .s3 { left: 16px; top: 96px; width: 16px; height: 16px; }
 .title .h1 { left: 14px; top: 150px; width: 20px; height: 20px; transform: rotate(-14deg); }
 .title .h2 { right: 2px; top: 120px; width: 24px; height: 24px; transform: rotate(14deg); }
-
-.ribbon { position: relative; display: inline-block; margin-top: 12px; transform: rotate(-1deg); }
-.ribbon span {
-  position: relative;
-  z-index: 1;
-  display: block;
-  padding: 4px 22px;
-  background: #ddd2f1;
-  border: 1.5px solid #a892d4;
-  border-radius: 3px;
-  color: #5a497c;
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: 1px;
-  white-space: nowrap;
-}
-.ribbon::before, .ribbon::after {
-  content: '';
-  position: absolute;
-  top: 8px;
-  width: 30px;
-  height: 100%;
-  background: #c5b6e6;
-}
-.ribbon::before { left: -20px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 35% 50%); }
-.ribbon::after { right: -20px; clip-path: polygon(0 0, 100% 0, 65% 50%, 100% 100%, 0 100%); }
 
 /* ===== 기본 정보 ===== */
 .info {
@@ -887,6 +826,13 @@ body[data-view="main"] .topnav a { height: 30px; padding: 0 16px; font-size: 15p
 .cloud-note b { font-weight: 400; color: var(--ink); overflow-wrap: anywhere; }
 .cloud-card input.line { display: block; height: 38px; margin-top: 4px; font-size: 17px; }
 .cloud-card .btn { min-width: 0; padding: 0 16px; font-size: 16px; letter-spacing: 0; white-space: nowrap; }
+.cloud-card .study-label small { font-size: 14px; letter-spacing: 0; color: var(--ink-soft); }
+.pw-row { display: flex; align-items: flex-end; gap: 8px; }
+.pw-row .line { flex: 1; min-width: 0; }
+.pw-toggle { flex: none; min-width: 64px; height: 32px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 16px; background: #fff; font-size: 14px; white-space: nowrap; }
+.pw-toggle[aria-pressed="true"] { background: var(--nav-pink-l); }
+.cloud-caps { margin-top: 6px; font-size: 14px; color: #c9485f; }
+.cloud-link { display: block; margin: 12px auto 0; padding: 4px 8px; border: 0; background: none; font-size: 15px; color: var(--purple-d); text-decoration: underline; text-underline-offset: 3px; }
 
 .ev-item { margin-top: 16px; padding-top: 4px; }
 .ev-item + .ev-item { border-top: 1.5px dashed var(--line); }
@@ -950,9 +896,6 @@ body[data-view="main"] .topnav a { height: 30px; padding: 0 16px; font-size: 15p
   .toolbar { position: static; }
   .page { width: auto; max-width: 980px; margin: calc(var(--pals-h) + 20px) 12px 36px; }
 
-  .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 8px; min-height: 0; padding-bottom: 26px; }
-  .title { grid-column: 1 / -1; order: -1; }
-
   .info { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
   .info-col:nth-child(3) { border-left: 0; }
   .info-col:nth-child(n+3) { border-top: 1.5px solid var(--card-line); }
@@ -1001,13 +944,10 @@ body[data-view="main"] .topnav a { height: 30px; padding: 0 16px; font-size: 15p
 
   /* 프로젝트: 종이 */
   .page { margin: 10px 8px 28px; padding: 16px 12px 16px; }
-  .hero { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-bottom: 30px; }
-  .note-wrap--vision, .note-wrap--why { margin: 0 12px; }
   .t-project { font-size: clamp(46px, 16vw, 80px); }
   .t-planner { font-size: clamp(54px, 19vw, 94px); }
   .page, .study-card { --pals-h: clamp(50px, 16vw, 66px); }
   .page { margin-top: calc(var(--pals-h) + 18px); }
-  .ribbon span { padding: 4px 12px; font-size: clamp(11px, 3.5vw, 19px); letter-spacing: .5px; }
 
   .info { grid-template-columns: minmax(0, 1fr); }
   .info-col + .info-col { border-left: 0; border-top: 1.5px solid var(--card-line); }

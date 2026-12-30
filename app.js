@@ -65,7 +65,7 @@
       saveState.classList.remove('error');
       onLocalChange();
     } catch (e) {
-      saveState.textContent = '저장 실패 — 백업 저장을 이용하세요';
+      saveState.textContent = '저장 실패 — 기기 저장 공간을 확인하세요';
       saveState.classList.add('error');
     }
   }
@@ -333,47 +333,6 @@
       store.projects[id] = { created: Date.now(), data: {} };
       store.current = id;
     }
-    renderAll();
-    flush();
-  });
-
-  $('#btnPrint').addEventListener('click', () => window.print());
-
-  $('#btnExport').addEventListener('click', () => {
-    flush();
-    const d = new Date();
-    const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-    const url = URL.createObjectURL(new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `다이어리-백업-${stamp}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  });
-
-  $('#btnImport').addEventListener('click', () => $('#importFile').click());
-
-  $('#importFile').addEventListener('change', async e => {
-    const file = e.target.files[0];
-    e.target.value = '';
-    if (!file) return;
-    let parsed;
-    try {
-      parsed = JSON.parse(await file.text());
-    } catch (err) {
-      alert('백업 파일을 읽을 수 없습니다. 올바른 JSON 파일인지 확인해 주세요.');
-      return;
-    }
-    if (!isValidStore(parsed)) {
-      alert('프로젝트 다이어리 백업 파일이 아닙니다.');
-      return;
-    }
-    const n = Object.keys(parsed.projects).length;
-    if (!confirm(`백업 파일의 프로젝트 ${n}개와 공부일기·이벤트로 현재 내용을 모두 바꿉니다. 계속할까요?`)) return;
-    store = normalize(parsed);
-    viewYear = initialYear();
-    startNewStudy();
-    startNewEvent();
     renderAll();
     flush();
   });
@@ -1045,6 +1004,7 @@
   let changeSeq = 0;      // 이 기기에서 저장한 횟수: 올리는 도중에 또 고쳤는지 알아낸다
   let lastSyncAt = 0;
   let starting = false;
+  let cloudView = '';     // 'pw'면 로그인 창에 비밀번호 바꾸기 화면을 보여 준다
 
   const readMeta = () => { try { return JSON.parse(localStorage.getItem(CLOUD_META)) || {}; } catch (e) { return {}; } };
   const writeMeta = m => { try { localStorage.setItem(CLOUD_META, JSON.stringify(m)); } catch (e) { /* 저장 공간 문제는 flush가 알린다 */ } };
@@ -1195,10 +1155,13 @@
   }
 
   function renderCloudDialog() {
+    const pw = cloudView === 'pw' && !!cloudUser; // 비밀번호 바꾸기 화면
     $('#cloudLogin').hidden = !!cloudUser;
-    $('#cloudAccount').hidden = !cloudUser;
+    $('#cloudAccount').hidden = !cloudUser || pw;
+    $('#cloudPwForm').hidden = !pw;
     if (!cloudUser) return;
     $('#cloudUser').textContent = cloudUser.email || '';
+    $('#cloudPwUser').value = cloudUser.email || '';
     if (pill.dataset.state === 'ok' && lastSyncAt) {
       const t = new Date(lastSyncAt);
       $('#cloudInfo').textContent = `마지막 동기화 ${pad(t.getHours())}:${pad(t.getMinutes())}`;
@@ -1207,14 +1170,62 @@
     }
   }
 
+  // 비밀번호 칸을 다시 가리고(필요하면 비우고) 안내 문구를 지운다
+  function resetPwFields(clear) {
+    $$('[data-pw-toggle]', cloudDialog).forEach(btn => {
+      const input = $(`#${btn.dataset.pwToggle}`);
+      input.type = 'password';
+      if (clear) input.value = '';
+      btn.textContent = '보기';
+      btn.setAttribute('aria-pressed', 'false');
+    });
+    $$('.cloud-caps', cloudDialog).forEach(el => { el.hidden = true; });
+  }
+
+  function setCloudView(view) {
+    cloudView = view;
+    resetPwFields(true);
+    $('#cloudPwMsg').textContent = '';
+    $('#cloudPwMsg').classList.remove('error');
+    renderCloudDialog();
+  }
+
+  function setCloudNotice(text) {
+    $('#cloudNotice').textContent = text;
+    $('#cloudNotice').hidden = !text;
+  }
+
   function openCloudDialog() {
     $('#cloudMsg').textContent = sb ? '' : '서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.';
     $('#cloudMsg').classList.toggle('error', !sb);
+    setCloudNotice('');
     renderCloudDialog();
     cloudDialog.hidden = false;
     (cloudUser ? $('#cloudSyncNow') : $('#cloudEmail')).focus();
   }
-  const closeCloudDialog = () => { cloudDialog.hidden = true; };
+  const closeCloudDialog = () => {
+    cloudDialog.hidden = true;
+    setCloudView(''); // 입력하던 비밀번호를 남겨 두지 않는다
+  };
+
+  // 서버가 돌려준 오류를 알아볼 수 있는 말로 바꾼다
+  const authErrorIs = (err, code, pattern) => !!err && (err.code === code || pattern.test(err.message || ''));
+  function loginErrorText(err) {
+    if (authErrorIs(err, 'invalid_credentials', /invalid login credentials/i)) {
+      return "이메일 또는 비밀번호가 맞지 않습니다. '보기'를 눌러 입력한 글자를 확인해 주세요. 로그인된 다른 기기가 있으면 거기서 '비밀번호 바꾸기'로 새로 정할 수 있어요.";
+    }
+    if (authErrorIs(err, 'email_not_confirmed', /email not confirmed/i)) return '이메일 확인이 끝나지 않은 계정입니다.';
+    if (authErrorIs(err, 'over_request_rate_limit', /rate limit/i)) return '잠시 뒤에 다시 시도해 주세요. (짧은 시간에 너무 여러 번 시도했습니다)';
+    if (navigator.onLine === false || /failed to fetch|network/i.test((err && err.message) || '')) return '서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.';
+    return `로그인하지 못했습니다. (${(err && err.message) || '알 수 없는 오류'})`;
+  }
+  function passwordErrorText(err) {
+    if (authErrorIs(err, 'weak_password', /weak|at least \d+ characters/i)) return '비밀번호가 너무 짧거나 단순합니다. 더 길게 정해 주세요.';
+    if (authErrorIs(err, 'reauthentication_needed', /reauthentication/i)) return '이 기기에서는 지금 바꿀 수 없습니다. (새로 로그인한 직후에만 바꿀 수 있게 설정돼 있습니다)';
+    if (authErrorIs(err, 'session_not_found', /session/i)) return '로그인이 풀렸습니다. 다시 로그인한 뒤 바꿔 주세요.';
+    if (navigator.onLine === false || /failed to fetch|network/i.test((err && err.message) || '')) return '서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.';
+    return `비밀번호를 바꾸지 못했습니다. (${(err && err.message) || '알 수 없는 오류'})`;
+  }
 
   if (cloudOn) {
     onLocalChange = () => {
@@ -1240,16 +1251,66 @@
       try {
         const { error } = await sb.auth.signInWithPassword({ email: $('#cloudEmail').value.trim(), password: $('#cloudPass').value });
         if (error) throw error;
-        $('#cloudPass').value = '';
         msg.textContent = '';
         closeCloudDialog();
       } catch (err) {
         msg.classList.add('error');
-        msg.textContent = /invalid login credentials/i.test(err.message || '')
-          ? '이메일 또는 비밀번호가 맞지 않습니다.'
-          : `로그인하지 못했습니다. (${err.message || '알 수 없는 오류'})`;
+        msg.textContent = loginErrorText(err);
       } finally {
         $('#cloudSubmit').disabled = false;
+      }
+    });
+
+    // 비밀번호 칸: 입력한 글자를 눈으로 확인할 수 있게 한다
+    $$('[data-pw-toggle]', cloudDialog).forEach(btn => btn.addEventListener('click', () => {
+      const input = $(`#${btn.dataset.pwToggle}`);
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.textContent = show ? '숨기기' : '보기';
+      btn.setAttribute('aria-pressed', String(show));
+      input.focus();
+    }));
+    const capsHint = e => {
+      if (!e.target.closest || !e.target.closest('.pw-row') || !e.getModifierState) return;
+      const on = e.getModifierState('CapsLock');
+      $$('.cloud-caps', cloudDialog).forEach(el => { el.hidden = !on; });
+    };
+    cloudDialog.addEventListener('keydown', capsHint);
+    cloudDialog.addEventListener('keyup', capsHint);
+
+    // 비밀번호 바꾸기: 로그인돼 있는 기기에서 새로 정한다
+    $('#cloudPwOpen').addEventListener('click', () => {
+      setCloudNotice('');
+      setCloudView('pw');
+      $('#cloudNewPass').focus();
+    });
+    $('#cloudPwCancel').addEventListener('click', () => {
+      setCloudView('');
+      $('#cloudPwOpen').focus();
+    });
+    $('#cloudPwForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const msg = $('#cloudPwMsg');
+      const fail = text => { msg.classList.add('error'); msg.textContent = text; };
+      const next = $('#cloudNewPass').value;
+      if (next.length < 6) { fail('비밀번호는 6자 이상으로 정해 주세요.'); return; }
+      if (next !== next.trim()) { fail('비밀번호 앞뒤에 빈칸이 들어 있습니다. 빈칸을 지워 주세요.'); return; }
+      if (next !== $('#cloudNewPass2').value) { fail('두 칸에 입력한 비밀번호가 서로 다릅니다.'); return; }
+      if (!sb || !cloudUser) { fail('로그인이 풀렸습니다. 다시 로그인한 뒤 바꿔 주세요.'); return; }
+      msg.classList.remove('error');
+      msg.textContent = '바꾸는 중…';
+      $('#cloudPwSubmit').disabled = true;
+      try {
+        const { error } = await sb.auth.updateUser({ password: next });
+        // 지금 비밀번호와 같은 것을 넣은 경우도 "이 비밀번호로 로그인된다"는 결과는 같다
+        if (error && !authErrorIs(error, 'same_password', /different from the old password/i)) throw error;
+        setCloudView('');
+        setCloudNotice('비밀번호를 바꿨습니다. 다른 기기에서는 새 비밀번호로 로그인해 주세요.');
+        $('#cloudPwOpen').focus();
+      } catch (err) {
+        fail(passwordErrorText(err));
+      } finally {
+        $('#cloudPwSubmit').disabled = false;
       }
     });
 
