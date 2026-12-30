@@ -719,6 +719,14 @@
   const studyMsgEl = $('#studyMsg');
   let editingKey = null; // 수정 중인 일기의 날짜. 새로 쓰는 중이면 null
 
+  // 미라클나이트 칸에 미리 적어 두는 틀(Keep·Problem·Try 회고). 줄 사이를 한 줄씩 띄운다
+  const NIGHT_TEMPLATE = 'Keep : \n\nProblem: \n\nTry: ';
+  // 미라클나이트에 적은 글. 틀만 있고 아무것도 적지 않았으면 빈 글로 본다
+  const nightText = () => {
+    const v = sf.night.value.trim();
+    return v.replace(/\s+/g, '') === NIGHT_TEMPLATE.replace(/\s+/g, '') ? '' : v;
+  };
+
   const studyFormKey = () => { const p = parseDate(sf.y.value, sf.m.value, sf.d.value); return p ? p.key : null; };
 
   function studyMsg(text, isError = false) {
@@ -732,7 +740,7 @@
     sf.m.value = p.m;
     sf.d.value = p.d;
     sf.content.value = entry ? entry.content || '' : '';
-    sf.night.value = entry ? entry.night || '' : '';
+    sf.night.value = (entry && entry.night) || NIGHT_TEMPLATE;
   }
 
   function refreshStudyUI() {
@@ -778,7 +786,7 @@
       return null;
     }
     const content = sf.content.value.trim();
-    const night = sf.night.value.trim();
+    const night = nightText();
     if (!content && !night) {
       studyMsg('공부내용이나 미라클나이트 중 하나는 적어 주세요.', true);
       sf.content.focus();
@@ -841,7 +849,7 @@
     const key = studyFormKey();
     studyMsg('');
     if (!editingKey && key && store.study[key]) {
-      if (!sf.content.value.trim() && !sf.night.value.trim()) {
+      if (!sf.content.value.trim() && !nightText()) {
         loadStudy(key);
         studyMsg('이 날짜에 저장된 공부일기를 불러왔습니다.');
         return;
