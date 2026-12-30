@@ -361,6 +361,75 @@
   const formatShort = key => { const { y, m, d } = keyParts(key); return `${y}.${m}.${d}`; };
   const todayKey = () => { const t = new Date(); return dateKey(t.getFullYear(), t.getMonth() + 1, t.getDate()); };
 
+  /* ========== 공휴일 ==========
+     양력 공휴일은 날짜가 정해져 있고, 음력 명절은 해마다 달라 아래 표에서 찾는다(표에 없는 해는 양력 공휴일만 표시).
+     대체공휴일은 「관공서의 공휴일에 관한 규정」대로 계산한다. 임시공휴일은 그때그때 정해지므로 넣지 않는다. */
+  // [설날, 부처님오신날, 추석]의 양력 날짜(월일). 한국 음력 기준
+  const LUNAR_HOLIDAYS = {
+    2020: ['0125', '0430', '1001'], 2021: ['0212', '0519', '0921'], 2022: ['0201', '0508', '0910'],
+    2023: ['0122', '0527', '0929'], 2024: ['0210', '0515', '0917'], 2025: ['0129', '0505', '1006'],
+    2026: ['0217', '0524', '0925'], 2027: ['0207', '0513', '0915'], 2028: ['0127', '0502', '1003'],
+    2029: ['0213', '0520', '0922'], 2030: ['0203', '0509', '0912'], 2031: ['0123', '0528', '1001'],
+    2032: ['0211', '0516', '0919'], 2033: ['0131', '0506', '0908'], 2034: ['0219', '0525', '0927'],
+    2035: ['0208', '0515', '0916'], 2036: ['0128', '0503', '1004'], 2037: ['0215', '0522', '0924'],
+    2038: ['0204', '0511', '0913'], 2039: ['0124', '0430', '1002'], 2040: ['0212', '0518', '0921'],
+  };
+  // 임기가 끝나 치르는 선거일(공휴일). 날짜가 확정된 것만 적는다
+  const ELECTION_DAYS = { '2026-06-03': '지방선거', '2028-04-12': '국회의원\u200b선거' };
+  const holidayCache = {};
+
+  // 그 해의 공휴일을 { '2027-02-07': ['설날'], … } 꼴로 돌려준다
+  function holidaysOf(y) {
+    if (holidayCache[y]) return holidayCache[y];
+    const map = {};
+    const eligible = {}; // 대체공휴일을 만들 수 있는 공휴일: 날짜 → ['weekend'(토·일과 겹치면) | 'sunday'(일요일과 겹치면)]
+    const add = (date, name, sub) => {
+      const key = dateKey(date.getFullYear(), date.getMonth() + 1, date.getDate());
+      (map[key] = map[key] || []).push(name);
+      if (sub) (eligible[key] = eligible[key] || []).push(sub);
+    };
+    const solar = (m, d, name, sub) => add(new Date(y, m - 1, d), name, sub);
+
+    solar(1, 1, '신정');
+    solar(3, 1, '삼일절', y >= 2021 && 'weekend');
+    if (y >= 2026) solar(5, 1, '노동절', 'weekend');
+    solar(5, 5, '어린이날', y >= 2014 && 'weekend');
+    solar(6, 6, '현충일');
+    if (y >= 2026) solar(7, 17, '제헌절', 'weekend');
+    solar(8, 15, '광복절', y >= 2021 && 'weekend');
+    solar(10, 3, '개천절', y >= 2021 && 'weekend');
+    solar(10, 9, '한글날', y >= 2021 && 'weekend');
+    solar(12, 25, '성탄절', y >= 2023 && 'weekend');
+
+    const lunar = LUNAR_HOLIDAYS[y];
+    if (lunar) {
+      const at = (md, offset) => new Date(y, Number(md.slice(0, 2)) - 1, Number(md.slice(2)) + offset);
+      [-1, 0, 1].forEach(o => add(at(lunar[0], o), o ? '설날연휴' : '설날', 'sunday'));
+      add(at(lunar[1], 0), '부처님\u200b오신날', y >= 2023 && 'weekend');
+      [-1, 0, 1].forEach(o => add(at(lunar[2], o), o ? '추석연휴' : '추석', 'sunday'));
+    }
+    for (const [key, name] of Object.entries(ELECTION_DAYS)) {
+      if (key.startsWith(`${y}-`)) (map[key] = map[key] || []).push(name);
+    }
+
+    // 대체공휴일: 겹친 공휴일 다음의 첫 번째 평일(다른 공휴일·토요일·일요일은 건너뛴다)
+    for (const key of Object.keys(eligible).sort()) {
+      const { m, d } = keyParts(key);
+      const dow = new Date(y, m - 1, d).getDay();
+      const kinds = eligible[key];
+      const count = dow === 0 ? kinds.length
+        : dow === 6 ? kinds.filter(k => k === 'weekend').length
+          : kinds.length > 1 ? 1 : 0; // 평일에 두 공휴일이 겹친 경우
+      for (let i = 0; i < count; i++) {
+        const next = new Date(y, m - 1, d + 1);
+        const keyOf = t => dateKey(t.getFullYear(), t.getMonth() + 1, t.getDate());
+        while (next.getDay() === 0 || next.getDay() === 6 || map[keyOf(next)]) next.setDate(next.getDate() + 1);
+        if (next.getFullYear() === y) map[keyOf(next)] = ['대체휴일'];
+      }
+    }
+    return (holidayCache[y] = map);
+  }
+
   /* ========== 메인 화면: 연간 달력 ========== */
   const initialYear = () => (Number.isInteger(store.year) ? store.year : Math.max(new Date().getFullYear(), 2027));
   let viewYear = initialYear();
@@ -410,6 +479,7 @@
     const ranges = projectRanges();
     const today = todayKey();
     const events = eventsByDate();
+    const holidays = holidaysOf(y);
 
     const big = $('#yearBig');
     big.setAttribute('aria-label', `${y}년`);
@@ -453,6 +523,11 @@
           if (weekLead) cls.push('wlead');
         }
         inner += `<span class="d">${d} <i>${WEEKDAYS[dow]}</i></span>`;
+        const hol = holidays[key];
+        if (hol) { // 공휴일: 날짜 아래에 이름을 작은 빨간 글씨로 적는다
+          cls.push('hol');
+          inner += `<span class="hname">${esc(hol.join('·\u200b'))}</span>`;
+        }
         const evs = events[key];
         if (evs) {
           cls.push('has-ev');
@@ -463,7 +538,8 @@
           cls.push('has-study');
           inner += `<button type="button" class="study-chip" data-study="${key}" title="${formatLong(key)} 공부일기 보기">공부<br>일기</button>`;
         }
-        const title = here.length ? ` title="${esc(here.map(r => r.name).join(', '))}"` : '';
+        const tips = [...(hol || []).map(n => n.replace(/\u200b/g, '')), ...here.map(r => r.name)];
+        const title = tips.length ? ` title="${esc(tips.join(', '))}"` : '';
         html += `<div class="${cls.join(' ')}" data-date="${key}"${title}>${inner}</div>`;
       }
       html += '<div class="yc pad"></div>'.repeat((7 - (firstDow + days) % 7) % 7); // 마지막 주의 남는 칸

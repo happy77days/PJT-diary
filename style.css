@@ -538,6 +538,11 @@ body[data-view="main"] .topnav a { height: 30px; padding: 0 16px; font-size: 15p
 .yc { background: #fff; }
 .yc .d { position: relative; z-index: 1; display: block; padding: 3px 0 0 3px; font-size: 10px; line-height: 1; color: #57534f; white-space: nowrap; }
 .yc .d i { font-style: normal; font-size: 8.5px; }
+/* 공휴일: 날짜를 빨갛게 하고, 그 아래에 이름을 작은 빨간 글씨로 적는다. 긴 이름은 칸 안에서 줄을 바꾼다 */
+.yc.hol .d { color: #d83a36; }
+/* 글자 크기는 칸 폭을 따라간다: 창이 좁아 칸이 좁아져도 네 글자 이름(대체휴일 등)이 한 줄에 들어가게 */
+.hname { position: relative; z-index: 1; display: block; padding: 2px 0 0 3px; font-size: clamp(7px, calc((100vw - 320px) / 124), 8px); line-height: 1.1; letter-spacing: -.2px; color: #d83a36; word-break: keep-all; overflow-wrap: anywhere; pointer-events: none; }
+.yc.hol .fill:only-child .pname { top: 24px; } /* 프로젝트 이름이 공휴일 이름과 겹치지 않게 한 줄 내린다 */
 .yc.today { box-shadow: inset 0 0 0 2.5px var(--ink); }
 .yc.has-p { cursor: pointer; }
 .yc.lead { z-index: 2; }
@@ -833,6 +838,8 @@ body[data-view="main"] .topnav a { height: 30px; padding: 0 16px; font-size: 15p
   .yc.pad { display: block; background: #f7f6f1; }
   .yc .d { font-size: 11px; }
   .yc .d i { font-size: 9.5px; }
+  .hname { font-size: 9px; letter-spacing: 0; }
+  .yc.hol .fill:only-child .pname { top: 26px; }
 
   /* 프로젝트 이름은 그 주의 토요일 칸까지만 쓰고, 다음 주 일요일 칸에서 다시 적는다 */
   .pname { max-width: calc(var(--wspan, 1) * 100% - 6px); }
@@ -887,7 +894,7 @@ body[data-view="main"] .topnav a { height: 30px; padding: 0 16px; font-size: 15p
   body[data-view="main"] .topnav { display: none; }
   .view-main { padding-top: 12px; padding-bottom: 12px; }
   /* 동기화 단추: 화면 구석에 떠 있으면 바로 가기를 가리므로, 메인 달력에서는 바로 가기 아래 제자리에 둔다 */
-  body[data-view="main"] .cloud-pill { position: static; display: block; margin: 0 8px calc(16px + env(safe-area-inset-bottom, 0px)) auto; }
+  body[data-view="main"] .cloud-pill { position: static; display: block; margin: 2px auto calc(18px + env(safe-area-inset-bottom, 0px)); } /* 세 단추 아래 가운데 */
   .month-nav { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 6px 0 10px; }
   #monthBig { min-width: 2.7em; font-size: 40px; }
   .month-nav button { width: 40px; height: 40px; font-size: 15px; }
@@ -1009,6 +1016,10 @@ body[data-view="main"] .topnav a { height: 30px; padding: 0 16px; font-size: 15p
   .topnav .nav-home { padding: 0 4px; }
   .cloud-card .btn { padding: 0 6px; font-size: 15px; }
 }
+
+/* 휴대폰은 화면 전체를 90%로 줄여 보여 준다(index.html 머리의 스크립트가 .small-ui를 붙인다).
+   아이폰은 입력 칸의 보이는 글자가 16px보다 작으면 입력할 때 화면을 확대하므로, 입력 칸만 18px(보이는 크기 약 16px)로 맞춘다 */
+.small-ui input, .small-ui textarea, .small-ui select { font-size: 18px !important; }
 
 /* ===== 인쇄 ===== */
 @page { size: A4 portrait; margin: 6mm; }

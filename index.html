@@ -3,6 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+  // 휴대폰에서는 화면 전체를 조금(90%) 작게 보여 준다. 글자·단추·칸이 모두 같은 비율로 줄어든다.
+  // 태블릿과 PC는 그대로 둔다. (입력 칸 글자 크기는 style.css의 .small-ui 규칙 참고)
+  if (Math.min(screen.width, screen.height) <= 640) {
+    document.querySelector('meta[name="viewport"]').setAttribute('content', 'width=device-width, initial-scale=0.9');
+    document.documentElement.classList.add('small-ui');
+  }
+</script>
 <title>나의 다이어리</title>
 <!-- 휴대폰 홈 화면에 앱처럼 설치하기 위한 정보 -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -17,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
 <!-- style.css·app.js를 고치면 아래 ?v= 값도 함께 바꾼다. 휴대폰 브라우저가 예전 파일을 계속 쓰는 것을 막는다 -->
-<link rel="stylesheet" href="style.css?v=20261230c">
+<link rel="stylesheet" href="style.css?v=20261230e">
 </head>
 <body>
 
@@ -427,7 +435,7 @@
   </article>
 </div>
 
-<script src="config.js?v=20261230c"></script>
-<script src="app.js?v=20261230c"></script>
+<script src="config.js?v=20261230e"></script>
+<script src="app.js?v=20261230e"></script>
 </body>
 </html>
