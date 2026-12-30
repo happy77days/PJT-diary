@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
 <!-- style.css·app.js를 고치면 아래 ?v= 값도 함께 바꾼다. 휴대폰 브라우저가 예전 파일을 계속 쓰는 것을 막는다 -->
-<link rel="stylesheet" href="style.css?v=20261230b">
+<link rel="stylesheet" href="style.css?v=20261230c">
 </head>
 <body>
 
@@ -113,8 +113,20 @@
     <img class="year-pals year-pals--r no-print" src="images/pals-right.png" alt="" width="460" height="210">
   </header>
   <div class="sheet">
+    <!-- 휴대폰에서만 보인다: 한 달씩 넘겨 본다 -->
+    <div class="month-nav no-print">
+      <button type="button" id="monthPrev" aria-label="이전 달">◀</button>
+      <h2 id="monthBig"></h2>
+      <button type="button" id="monthNext" aria-label="다음 달">▶</button>
+    </div>
     <div class="ygrid" id="yearGrid"></div>
   </div>
+  <!-- 휴대폰에서만 보인다: 달력 아래의 바로 가기 (위쪽 이동 막대를 대신한다) -->
+  <nav class="main-links no-print" aria-label="바로 가기">
+    <a href="#study">공부일기</a>
+    <a href="#project">프로젝트</a>
+    <a href="#event">이벤트</a>
+  </nav>
 </section>
 
 <!-- ===== 프로젝트 화면 ===== -->
@@ -415,7 +427,7 @@
   </article>
 </div>
 
-<script src="config.js?v=20261230b"></script>
-<script src="app.js?v=20261230b"></script>
+<script src="config.js?v=20261230c"></script>
+<script src="app.js?v=20261230c"></script>
 </body>
 </html>

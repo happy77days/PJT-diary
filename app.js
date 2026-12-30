@@ -364,6 +364,9 @@
   /* ========== 메인 화면: 연간 달력 ========== */
   const initialYear = () => (Number.isInteger(store.year) ? store.year : Math.max(new Date().getFullYear(), 2027));
   let viewYear = initialYear();
+  // 휴대폰에서는 한 달씩 본다. 처음에는 오늘이 있는 달(다른 해를 보고 있으면 1월)을 보여 준다
+  const defaultMonth = () => { const t = new Date(); return t.getFullYear() === viewYear ? t.getMonth() + 1 : 1; };
+  let viewMonth = defaultMonth();
   let flashKey = null;  // 방금 저장한 날짜의 칸을 잠깐 강조
   let flashKind = null; // 'study' 또는 'event'
 
@@ -468,7 +471,24 @@
     }
     $('#yearGrid').innerHTML = html;
     flashKey = null;
-    fitEventChips();
+    showMonth();
+  }
+
+  // 휴대폰 달력에 보여 줄 달을 표시한다(넓은 화면에서는 열두 달이 모두 보이므로 모양이 달라지지 않는다)
+  function showMonth() {
+    $$('#yearGrid .ymonth').forEach(el => el.classList.toggle('cur', Number(el.dataset.m) === viewMonth));
+    const big = $('#monthBig');
+    big.setAttribute('aria-label', `${viewMonth}월`);
+    big.innerHTML = fluffy(`${viewMonth}월`, viewMonth);
+    fitEventChips(); // 가려져 있던 달의 이벤트 제목은 이제야 칸 폭을 잴 수 있다
+  }
+
+  // 12월 다음은 이듬해 1월, 1월 앞은 지난해 12월
+  function changeMonth(step) {
+    const m = viewMonth + step;
+    if (m >= 1 && m <= 12) { viewMonth = m; showMonth(); return; }
+    viewMonth = m < 1 ? 12 : 1;
+    changeYear(m < 1 ? -1 : 1);
   }
 
   /* ---------- 이벤트 제목을 칸 폭에 맞춰 읽기 좋게 줄 나누기 ----------
@@ -541,8 +561,9 @@
 
   // 좁은 화면에서는 달이 세로로 길게 쌓이므로, 그 날짜가 있는 달이 바로 보이게 내려 준다
   const narrowCalendar = window.matchMedia('(max-width: 1179px)');
+  const oneMonthCalendar = window.matchMedia('(max-width: 640px)'); // 휴대폰: 한 달만 보이므로 내려 줄 필요가 없다
   function scrollToMonth(key) {
-    if (!key || !narrowCalendar.matches || keyParts(key).y !== viewYear) return;
+    if (!key || !narrowCalendar.matches || oneMonthCalendar.matches || keyParts(key).y !== viewYear) return;
     const el = $(`.ymonth[data-m="${keyParts(key).m}"]`);
     if (el) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - 62));
   }
@@ -555,6 +576,8 @@
   }
   $('#yearPrev').addEventListener('click', () => changeYear(-1));
   $('#yearNext').addEventListener('click', () => changeYear(1));
+  $('#monthPrev').addEventListener('click', () => changeMonth(-1));
+  $('#monthNext').addEventListener('click', () => changeMonth(1));
 
   // 달력 칸: '공부일기'나 이벤트 제목을 누르면 내용 보기, 색이 채워진 칸을 누르면 그 프로젝트 열기
   $('#yearGrid').addEventListener('click', e => {
@@ -930,6 +953,7 @@
     if (saveTimer) flush(); // 프로젝트에서 방금 고친 날짜가 달력에 바로 반영되도록
     const hadViewer = !viewer.hidden || !eventViewer.hidden;
     const flashed = flashKey; // renderYear가 지우기 전에 기억해 둔다
+    if (flashed) viewMonth = keyParts(flashed).m; // 방금 저장한 날짜가 있는 달을 보여 준다
     closeViewer();
     document.body.dataset.view = view;
     $$('[data-view-panel]').forEach(el => { el.hidden = el.dataset.viewPanel !== view; });
@@ -1034,7 +1058,7 @@
     store = normalize(next);
     if (store.projects[cur]) store.current = cur;
     if (keepYear) store.year = viewYear; // 보고 있던 해는 그대로
-    else viewYear = initialYear();       // 빈 기기에서 처음 받을 때는 클라우드에 저장된 해를 따른다
+    else { viewYear = initialYear(); viewMonth = defaultMonth(); } // 빈 기기에서 처음 받을 때는 클라우드에 저장된 해를 따른다
     try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* 다음 저장 때 다시 시도 */ }
     renderAll();
     route();

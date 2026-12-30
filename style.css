@@ -483,7 +483,9 @@ body[data-view="main"] .topnav a { height: 30px; padding: 0 16px; font-size: 15p
 .yd text { font-size: 88px; stroke-width: 6px; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: .1 6.5; }
 /* 한글은 획이 촘촘해서 점선을 가늘게 해야 글자 속 빈 곳이 메워지지 않는다 */
 .yd--w text { stroke-width: 3px; stroke-dasharray: .1 4; }
-.year-head button {
+.month-nav, .main-links { display: none; }
+#monthBig { display: flex; justify-content: center; gap: .03em; font-weight: 400; line-height: 1; }
+.year-head button, .month-nav button {
   width: 32px;
   height: 32px;
   border: 0;
@@ -496,8 +498,8 @@ body[data-view="main"] .topnav a { height: 30px; padding: 0 16px; font-size: 15p
 .year-pals { position: absolute; bottom: -6px; z-index: 1; height: auto; pointer-events: none; }
 .year-pals--l { left: 16.74%; width: 13.93%; transform: translate(-50%, 6.44%); }
 .year-pals--r { left: 80.95%; width: 16.6%; transform: translate(-50%, 8.1%); }
-.year-head button:hover { background: #e7dde6; }
-.year-head button:focus-visible { outline: 2px solid var(--purple-d); }
+.year-head button:hover, .month-nav button:hover { background: #e7dde6; }
+.year-head button:focus-visible, .month-nav button:focus-visible { outline: 2px solid var(--purple-d); }
 
 .sheet {
   width: min(1480px, 100%);
@@ -880,17 +882,56 @@ body[data-view="main"] .topnav a { height: 30px; padding: 0 16px; font-size: 15p
   .sheet { padding: 8px; }
   .ygrid { gap: 14px; }
 
-  /* 프로젝트: 도구 모음 */
-  .toolbar { gap: 6px; padding: 8px; font-size: 15px; }
-  .toolbar select { flex: 1 1 150px; min-width: 0; max-width: none; }
+  /* 메인 달력: 한 달씩 본다. 달은 연도처럼 ◀ ▶ 로 넘기고(app.js의 showMonth가 보여 줄 달에 .cur를 붙인다),
+     프로젝트·공부일기·이벤트 단추는 위쪽 이동 막대 대신 달력 아래에 둔다 */
+  body[data-view="main"] .topnav { display: none; }
+  .view-main { padding-top: 12px; padding-bottom: 12px; }
+  /* 동기화 단추: 화면 구석에 떠 있으면 바로 가기를 가리므로, 메인 달력에서는 바로 가기 아래 제자리에 둔다 */
+  body[data-view="main"] .cloud-pill { position: static; display: block; margin: 0 8px calc(16px + env(safe-area-inset-bottom, 0px)) auto; }
+  .month-nav { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 6px 0 10px; }
+  #monthBig { min-width: 2.7em; font-size: 40px; }
+  .month-nav button { width: 40px; height: 40px; font-size: 15px; }
+  .ygrid { grid-template-columns: minmax(0, 1fr); }
+  .ymonth { display: none; }
+  .ymonth.cur { display: grid; }
+  .ymonth .ym { display: none; } /* 달 이름은 위의 월 이동 단추가 대신한다 */
+  .main-links { display: flex; gap: 8px; width: min(1480px, 100%); margin: 14px auto 0; }
+  .main-links a {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 46px;
+    border: 1.5px solid var(--nav-pink);
+    border-radius: 23px;
+    background: #fff;
+    color: var(--ink);
+    font-size: 17px;
+    letter-spacing: 1px;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .main-links a:active { background: var(--nav-pink-l); }
+  .main-links a:focus-visible { outline: 2px solid var(--purple-d); outline-offset: 2px; }
+
+  /* 프로젝트: 도구 모음 — 첫 줄은 프로젝트 고르기, 둘째 줄은 단추(왼쪽)와 저장 상태(오른쪽) */
+  .toolbar { justify-content: flex-start; gap: 6px; padding: 8px; font-size: 15px; }
+  .toolbar select { flex: 1 1 calc(100% - 96px); min-width: 0; max-width: none; } /* 96px = '내 프로젝트' 글자 + 간격. 단추가 첫 줄에 끼어들지 않게 줄을 채운다 */
   .toolbar button { padding: 0 11px; }
   .tb-sep { display: none; }
-  .save-state { flex-basis: 100%; min-width: 0; text-align: center; font-size: 14px; }
+  .save-state { flex: 1 1 auto; min-width: 0; text-align: right; font-size: 14px; }
+  .save-state.error { flex-basis: 100%; text-align: center; } /* 긴 오류 문구는 한 줄을 따로 쓴다 */
 
   /* 프로젝트: 종이 */
   .page { margin: 10px 8px 28px; padding: 16px 12px 16px; }
   .t-project { font-size: clamp(46px, 16vw, 80px); }
   .t-planner { font-size: clamp(54px, 19vw, 94px); }
+  /* 제목 글자가 화면 폭에 맞춰 작아지므로, 장식도 제목 높이에 맞춰 놓는다(아래 칸과 겹치지 않게) */
+  .title .s1 { top: 10%; }
+  .title .s2 { top: 21%; }
+  .title .s3 { top: 49%; }
+  .title .h1 { top: auto; bottom: 12%; }
+  .title .h2 { top: auto; bottom: 27%; }
   .page, .study-card { --pals-h: clamp(50px, 16vw, 66px); }
   .page { margin-top: calc(var(--pals-h) + 18px); }
 
@@ -957,6 +998,16 @@ body[data-view="main"] .topnav a { height: 30px; padding: 0 16px; font-size: 15p
   .viewer { padding: 12px; }
   .viewer-card { padding: 28px 18px 20px; max-height: calc(100dvh - 84px); }
   .viewer-card h2 { font-size: 23px; }
+  /* 동기화 창: 단추 세 개가 글자 길이만큼 폭을 나눠 가져 좁은 화면에서도 글자가 넘치지 않는다 */
+  #cloudAccount .viewer-actions .btn { flex: 1 1 auto; }
+}
+
+/* 아주 좁은 휴대폰(360px 이하) */
+@media screen and (max-width: 360px) {
+  .topnav { gap: 4px; padding: 0 6px; }
+  .topnav a { padding: 0 8px; white-space: nowrap; }
+  .topnav .nav-home { padding: 0 4px; }
+  .cloud-card .btn { padding: 0 6px; font-size: 15px; }
 }
 
 /* ===== 인쇄 ===== */
